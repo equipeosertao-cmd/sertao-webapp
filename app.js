@@ -160,7 +160,7 @@ const TV = (() => {
   function place(){
     const playing = started && !v.paused;
     if(home() || !started){ if(v.parentNode !== screen) screen.appendChild(v); v.controls = true; wrap.style.display = 'none' }
-    else if(playing || v.parentNode === wrap){ if(v.parentNode !== wrap) wrap.appendChild(v); v.controls = false; wrap.style.display = 'block'; wrap.style.bottom = `calc(var(--nav) + var(--bot) + ${Mini.on() ? 78 : 10}px)`; if(matchMedia('(min-width:900px)').matches) wrap.style.bottom = Mini.on() ? '96px' : '24px' }
+    else if(playing || v.parentNode === wrap){ if(v.parentNode !== wrap) wrap.appendChild(v); v.controls = false; wrap.style.display = 'block'; if(!pos) wrap.style.bottom = `calc(var(--nav) + var(--bot) + ${Mini.on() ? 78 : 10}px)`; if(!pos && matchMedia('(min-width:900px)').matches) wrap.style.bottom = Mini.on() ? '96px' : '24px' }
     if(v.paused === false) v.play().catch(()=>{});
   }
   function start(){
@@ -172,7 +172,19 @@ const TV = (() => {
   $('tvCover').onclick = start;
   v.addEventListener('play', () => { if(!rdAudio.paused) rdAudio.pause(); place() });
   $('tvMiniX').onclick = e => { e.stopPropagation(); v.pause(); screen.appendChild(v); v.controls = true; wrap.style.display = 'none' };
-  wrap.addEventListener('click', e => { if(!e.target.closest('#tvMiniX')) go('tv') });
+  // arrastar a miniatura para qualquer lugar da tela
+  let drag = null, moved = false, pos = null;
+  wrap.style.touchAction = 'none';
+  wrap.addEventListener('pointerdown', e => { if(e.target.closest('#tvMiniX')) return; const r = wrap.getBoundingClientRect(), m = wrap.parentNode.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, m }; moved = false; wrap.setPointerCapture(e.pointerId) });
+  wrap.addEventListener('pointermove', e => { if(!drag) return; const { m } = drag;
+    const x = Math.min(Math.max(e.clientX - m.left - drag.dx, 6), m.width - wrap.offsetWidth - 6), y = Math.min(Math.max(e.clientY - m.top - drag.dy, 6), m.height - wrap.offsetHeight - 6);
+    if(!moved && Math.abs(x - (wrap.offsetLeft)) + Math.abs(y - wrap.offsetTop) < 8) return;
+    moved = true; pos = { x, y }; Object.assign(wrap.style, { left: x+'px', top: y+'px', right: 'auto', bottom: 'auto', transition: 'none' }) });
+  const end = () => { if(!drag) return; const m = drag.m; drag = null;
+    if(moved && pos){ pos.x = pos.x + wrap.offsetWidth/2 < m.width/2 ? 10 : m.width - wrap.offsetWidth - 10; wrap.style.transition = 'left .2s'; wrap.style.left = pos.x + 'px' } };
+  wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
+  wrap.addEventListener('click', e => { if(moved){ moved = false; return } if(!e.target.closest('#tvMiniX')) go('tv') });
+  addEventListener('resize', () => { if(pos){ const m = wrap.parentNode.getBoundingClientRect(); pos.y = Math.min(pos.y, m.height - wrap.offsetHeight - 6); wrap.style.top = pos.y + 'px'; wrap.style.left = (pos.x > m.width/2 - wrap.offsetWidth/2 ? m.width - wrap.offsetWidth - 10 : 10) + 'px' } });
   screen.appendChild(v);
   const upd = () => { $('tvNow').innerHTML = nowCards(c.programacao, c.nome || 'Programação ao vivo') };
   const draw = schedule($('tvProg'), c.programacao);
