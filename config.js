@@ -39,11 +39,23 @@ window.APP_CONFIG = {
     /* Link .m3u8 do sinal da TV */
     sinal: "https://srv3.zcast.com.br/comunicacao7839/comunicacao7839/playlist.m3u8",
     programacao: [
-      { dias: "seg-sex", inicio: "06:00", fim: "08:00", titulo: "Bom Dia Sertão", apresentador: "TROCAR" },
-      { dias: "seg-sex", inicio: "12:00", fim: "13:00", titulo: "Sertão é Notícia - 1ª edição", apresentador: "TROCAR" },
-      { dias: "seg-sex", inicio: "18:00", fim: "19:00", titulo: "Sertão é Notícia - 2ª edição", apresentador: "TROCAR" },
-      { dias: "sab",     inicio: "10:00", fim: "12:00", titulo: "Sábado no Sertão", apresentador: "TROCAR" },
-      { dias: "dom",     inicio: "09:00", fim: "11:00", titulo: "Domingo de Forró", apresentador: "TROCAR" }
+      { dias: "seg-sex", inicio: "00:00", fim: "04:00", titulo: "Conexão Rádio O Sertão é Notícia: Clássicos do Forró", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "seg-sex", inicio: "04:00", fim: "06:00", titulo: "Conexão Rádio O Sertão é Notícia: Canta Nordeste", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "seg-sex", inicio: "06:00", fim: "08:00", titulo: "Conexão Rádio O Sertão é Notícia: Baú Sertanejo", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "seg-sex", inicio: "08:00", fim: "11:00", titulo: "Sertãozinho", apresentador: "", info: "Desenhos animados" },
+      { dias: "seg-sex", inicio: "11:00", fim: "13:00", titulo: "Programação especial", apresentador: "", info: "Programas variados e reprises" },
+      { dias: "seg-sex", inicio: "13:00", fim: "15:00", titulo: "Conexão Rádio O Sertão é Notícia: Vozes do Sertão", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "seg-sex", inicio: "15:00", fim: "00:00", titulo: "Programação especial", apresentador: "", info: "Programas variados e reprises" },
+      { dias: "sab", inicio: "00:00", fim: "04:00", titulo: "Conexão Rádio O Sertão é Notícia: Madrugada Insônia", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "sab", inicio: "04:00", fim: "06:00", titulo: "Conexão Rádio O Sertão é Notícia: Canta Nordeste", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "sab", inicio: "06:00", fim: "08:00", titulo: "Conexão Rádio O Sertão é Notícia: Vozes do Sertão", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "sab", inicio: "08:00", fim: "11:00", titulo: "Sertãozinho", apresentador: "", info: "Desenhos animados" },
+      { dias: "sab", inicio: "11:00", fim: "14:00", titulo: "Energia 104", apresentador: "Pedro Ferreira", info: "" },
+      { dias: "sab", inicio: "14:00", fim: "00:00", titulo: "Programação especial", apresentador: "", info: "Programas variados e reprises" },
+      { dias: "dom", inicio: "00:00", fim: "04:00", titulo: "Conexão Rádio O Sertão é Notícia: Madrugada Insônia", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "dom", inicio: "04:00", fim: "06:00", titulo: "Conexão Rádio O Sertão é Notícia: Canta Nordeste", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "dom", inicio: "06:00", fim: "08:00", titulo: "Conexão Rádio O Sertão é Notícia: Vozes do Sertão", apresentador: "", info: "Simultâneo com a rádio" },
+      { dias: "dom", inicio: "08:00", fim: "00:00", titulo: "Programação especial", apresentador: "", info: "Programas variados e reprises" }
     ]
   },
 
