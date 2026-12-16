@@ -1,123 +1,125 @@
-/* O Sertão é Notícia - lógica do app. Para trocar links e conteúdos, edite config.js */
-{
-const C = window.APP_CONFIG || {};
+/* O Sertão é Notícia - app. Dados: config.js (padrão) + painel (Firebase, doc config/osen-app) */
+(async () => {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = { get(k){ try{ return localStorage.getItem('sen_'+k) }catch{ return null } }, set(k,v){ try{ localStorage.setItem('sen_'+k,v) }catch{} } };
-
-const ICON = {
-  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
-  wa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>'
+const I = {
+  play:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>'
 };
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200) }
 
-/* ---------------- abas ---------------- */
-const VIEWS = ['noticias','tv','radio','conteudos'];
-const tabs = [...document.querySelectorAll('nav.tabs button')];
-let current = null;
-function show(v){
-  if(!VIEWS.includes(v)) v = 'noticias';
-  if(v === current) return;
-  current = v;
-  VIEWS.forEach(x => $('v-'+x).classList.toggle('on', x === v));
-  tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
-  if(v !== 'tv' && tvVideo && !tvVideo.paused) tvVideo.pause();
-  if(v === 'noticias') News.ensure();
-  if(v === 'tv') TV.ensure();
-  updateMini();
-  store.set('tab', v);
-  if(location.hash.slice(1) !== v) history.replaceState(null,'','#'+v);
+/* ---------- dados ---------- */
+const DEF = window.APP_CONFIG || {};
+let D = {
+  site: DEF.noticias?.site || '',
+  tv: DEF.tv || {}, radio: DEF.radio || {},
+  playlists: DEF.conteudos?.playlists || [], destaques: DEF.conteudos?.destaques || [],
+  audios: DEF.conteudos?.audios || [], audiosTitulo: DEF.conteudos?.audiosTitulo || 'Áudios',
+  youtubeApiKey: DEF.conteudos?.youtubeApiKey || ''
+};
+async function remote(){
+  const fb = DEF.firebase; if(!fb?.projectId) return null;
+  const url = `https://firestore.googleapis.com/v1/projects/${fb.projectId}/databases/(default)/documents/config/${DEF.firebaseDoc||'osen-app'}?key=${fb.apiKey}`;
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3500);
+  try{ const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); if(!r.ok) return null; const j = await r.json(); return JSON.parse(j.fields?.json?.stringValue || 'null') }
+  catch{ return null } finally{ clearTimeout(t) }
 }
-tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.v)));
-addEventListener('hashchange', () => show(location.hash.slice(1)));
+try{ const cached = JSON.parse(store.get('cfg') || 'null'); if(cached) D = { ...D, ...cached } }catch{}
+const fresh = await remote();
+if(fresh){ D = { ...D, ...fresh }; store.set('cfg', JSON.stringify(fresh)) }
 
-/* ---------------- programação ---------------- */
+/* ---------- navegação ---------- */
+const VIEWS = ['noticias','tv','radio','conteudos','programa'];
+let current = null;
+const navBtns = [...document.querySelectorAll('[data-go]')];
+navBtns.forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+function go(h){ if(location.hash !== '#'+h) location.hash = h; else route() }
+function route(){
+  const h = location.hash.slice(1) || store.get('tab') || 'noticias';
+  let v = h.startsWith('p-') ? 'programa' : h;
+  if(!VIEWS.includes(v)) v = 'noticias';
+  if(v === 'programa' && !Prog.open(h.slice(2))) v = 'conteudos';
+  current = v; document.body.dataset.v = v;
+  VIEWS.forEach(x => $('v-'+x).classList.toggle('on', x === v));
+  const tab = v === 'programa' ? 'conteudos' : v;
+  navBtns.forEach(b => b.setAttribute('aria-current', b.dataset.go === tab));
+  if(v !== 'programa') store.set('tab', v);
+  if(v === 'noticias' && !$('newsFrame').src) $('newsFrame').src = D.site;
+  if(v !== 'programa') $('v-'+v).scrollTop = 0;
+  TV.place(); Mini.update(); onScroll();
+}
+addEventListener('hashchange', route);
+const header = $('top');
+function onScroll(){ const el = $('v-'+current); header.classList.toggle('solid', !!el && el.scrollTop > 40) }
+VIEWS.forEach(v => $('v-'+v).addEventListener('scroll', onScroll, { passive: true }));
+async function share(title, hash){
+  const url = location.href.split('#')[0] + (hash ? '#'+hash : '');
+  try{ if(navigator.share){ await navigator.share({ title, url }); return } }catch{ return }
+  try{ await navigator.clipboard.writeText(url); toast('Link copiado') }catch{ toast(url) }
+}
+
+/* ---------- programação ---------- */
 const DAYN = ['dom','seg','ter','qua','qui','sex','sab'];
 const DAYL = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 function daysOf(d){
-  d = String(d||'todos').toLowerCase().replace(/[áà]/g,'a');
+  d = String(d||'todos').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   if(d === 'todos') return [0,1,2,3,4,5,6];
   if(d === 'fds') return [0,6];
   const out = new Set();
-  d.split(',').map(s=>s.trim()).forEach(p => {
-    const [a,b] = p.split('-').map(x => DAYN.indexOf(x.slice(0,3)));
+  d.split(',').map(s => s.trim()).forEach(p => {
+    const [a,b] = p.split('-').map(x => DAYN.indexOf(x.trim().slice(0,3)));
     if(a < 0) return;
-    if(b === undefined || b < 0) out.add(a); else for(let i=a;;i=(i+1)%7){ out.add(i); if(i===b) break; }
+    if(b === undefined || b < 0) out.add(a); else for(let i=a;;i=(i+1)%7){ out.add(i); if(i===b) break }
   });
   return [...out];
 }
 const mins = t => { const [h,m] = String(t||'0:0').split(':').map(Number); return h*60+(m||0) };
-function dayList(list, day){ return (list||[]).filter(p => daysOf(p.dias).includes(day)).sort((a,b)=>mins(a.inicio)-mins(b.inicio)) }
-function onAir(list){
+const dayList = (list, day) => (list||[]).filter(p => daysOf(p.dias).includes(day)).sort((a,b) => mins(a.inicio)-mins(b.inicio));
+function timeline(list){
+  // devolve [agora, a seguir, na sequência] com dia relativo
   const n = new Date(), d = n.getDay(), m = n.getHours()*60+n.getMinutes();
-  for(const p of (list||[])){
-    const s = mins(p.inicio), e = mins(p.fim);
-    const days = daysOf(p.dias);
-    if(e > s){ if(days.includes(d) && m >= s && m < e) return p }
-    else { if((days.includes(d) && m >= s) || (days.includes((d+6)%7) && m < e)) return p }
-  }
-  return null;
+  const items = [];
+  for(let k=-1;k<8;k++){ const day=(d+k+7)%7; dayList(list, day).forEach(p => { let s=mins(p.inicio)+k*1440, e=mins(p.fim)+k*1440; if(e<=s) e+=1440; items.push({p,s,e,k}) }) }
+  items.sort((a,b) => a.s-b.s);
+  const now = items.find(x => x.s <= m && m < x.e) || null;
+  const next = items.filter(x => x.s > m);
+  return { now, next: next.slice(0,2) };
 }
-function nextUp(list){
-  const n = new Date(), d = n.getDay(), m = n.getHours()*60+n.getMinutes();
-  for(let k=0;k<7;k++){
-    const day = (d+k)%7;
-    const p = dayList(list, day).find(p => k>0 || mins(p.inicio) > m);
-    if(p) return {p, k, day};
-  }
-  return null;
+const quando = x => x.k===0 ? x.p.inicio : x.k===1 ? `amanhã, ${x.p.inicio}` : `${DAYL[(new Date().getDay()+x.k)%7]}, ${x.p.inicio}`;
+const pres = p => p.apresentador && !/TROCAR/i.test(p.apresentador) ? p.apresentador : '';
+function nowCards(list, fallback){
+  const t = timeline(list);
+  const c = (lbl, x, on) => `<div><small class="${on?'on':''}">${lbl}</small><b>${esc(x ? x.p.titulo : fallback)}</b><span>${x ? (on ? `até ${esc(x.p.fim)}${pres(x.p)?' · '+esc(pres(x.p)):''}` : esc(quando(x))) : ''}</span></div>`;
+  return `<div class="now" style="grid-template-columns:repeat(3,minmax(0,1fr))">${c('Agora', t.now, true)}${c('A seguir', t.next[0])}${c('Na sequência', t.next[1])}</div>`;
 }
-function renderSched(list, daysEl, ulEl){
-  const today = new Date().getDay();
-  let sel = today;
+function schedule(el, list){
+  const today = new Date().getDay(); let sel = today;
+  const order = [1,2,3,4,5,6,0];
   const draw = () => {
-    daysEl.innerHTML = [0,1,2,3,4,5,6].map(i => { const d=(today+i)%7; return `<button aria-pressed="${d===sel}" data-d="${d}">${i===0?'Hoje':i===1?'Amanhã':DAYL[d]}</button>` }).join('');
-    const cur = onAir(list);
+    const t = timeline(list);
+    el.querySelector('.days').innerHTML = order.map(d => `<button aria-pressed="${d===sel}" data-d="${d}">${d===today?'Hoje':DAYL[d]}</button>`).join('');
     const items = dayList(list, sel);
-    ulEl.innerHTML = items.length ? items.map(p => `<li class="${p===cur && sel===today?'cur':''}"><time>${esc(p.inicio)}</time><div><b>${esc(p.titulo)}</b><small>${p.apresentador && !/TROCAR/.test(p.apresentador)?'com '+esc(p.apresentador)+' · ':''}até ${esc(p.fim)}</small></div></li>`).join('')
-      : '<li><time>—</time><div><b>Programação livre</b><small>Sem programas cadastrados neste dia</small></div></li>';
+    el.querySelector('.sched').innerHTML = items.length ? items.map(p => `<li class="${t.now && t.now.p===p && sel===today?'cur':''}"><time>${esc(p.inicio)}</time><div><b>${esc(p.titulo)}</b><small>${pres(p)?'com '+esc(pres(p))+' · ':''}até ${esc(p.fim)}</small></div></li>`).join('') : '<li><time>—</time><div><b>Programação contínua</b><small>Sem programas cadastrados neste dia</small></div></li>';
   };
-  daysEl.addEventListener('click', e => { const b = e.target.closest('button'); if(b){ sel = +b.dataset.d; draw() } });
-  draw();
-  return draw;
-}
-function nowText(list, fallback){
-  const c = onAir(list); const nx = nextUp(list);
-  const nextTxt = nx ? `A seguir: ${nx.p.titulo} · ${nx.k===0?'hoje':nx.k===1?'amanhã':DAYL[nx.day]} às ${nx.p.inicio}` : '';
-  return { now: c ? c.titulo : fallback, sub: c ? (c.apresentador && !/TROCAR/.test(c.apresentador) ? 'com '+c.apresentador : 'até '+c.fim) : '', next: nextTxt };
+  el.querySelector('.days').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ sel = +b.dataset.d; draw() } });
+  draw(); return draw;
 }
 
-/* ---------------- mensagem (WhatsApp) ---------------- */
-function msgForm(el, dest, opts){
-  const num = String(dest || C.whatsapp || '').replace(/\D/g,'');
-  const pre = el.id;
-  el.innerHTML = `<form class="msg" id="${pre}F" novalidate>
-    <div class="row2"><label>Seu nome<input id="${pre}Nome" autocomplete="name" required></label><label>Cidade<input id="${pre}Cid" autocomplete="address-level2"></label></div>
-    ${opts.musica ? `<label>Pedido de música (opcional)<input id="${pre}Mus" placeholder="Música e cantor"></label>` : ''}
-    <label>Mensagem<textarea id="${pre}Txt" placeholder="${esc(opts.ph)}"></textarea></label>
-    <button class="wa" type="submit">${ICON.wa} Enviar pelo WhatsApp</button>
-    <p class="hint" id="${pre}H">${num ? 'Abre o WhatsApp com a mensagem pronta, é só tocar em enviar.' : 'O número de WhatsApp ainda não foi configurado.'}</p>
-  </form>`;
-  $(pre+'F').addEventListener('submit', e => {
-    e.preventDefault();
-    const nome = $(pre+'Nome').value.trim(), cid = $(pre+'Cid').value.trim(), txt = $(pre+'Txt').value.trim(), mus = opts.musica ? $(pre+'Mus').value.trim() : '';
-    if(!nome || (!txt && !mus)){ $(pre+'H').textContent = 'Preencha seu nome e escreva uma mensagem.'; return }
-    if(!num){ $(pre+'H').textContent = 'O número de WhatsApp ainda não foi configurado no app.'; return }
-    const body = `*${opts.para}* (via app)\nNome: ${nome}${cid?`\nCidade: ${cid}`:''}${mus?`\nPedido: ${mus}`:''}${txt?`\n\n${txt}`:''}`;
-    const url = `https://wa.me/${num}?text=${encodeURIComponent(body)}`;
-    const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
-    $(pre+'H').innerHTML = `Se o WhatsApp não abriu, <a href="${esc(url)}" target="_blank" rel="noopener">toque aqui</a>.`;
-  });
-}
-
-/* ---------------- HLS helper ---------------- */
+/* ---------- HLS ---------- */
 function attach(media, url, onFatal){
   if(media._hls){ media._hls.destroy(); media._hls = null }
   if(/\.m3u8(\?|$)/i.test(url)){
     if(media.canPlayType('application/vnd.apple.mpegurl')){ media.src = url; return }
     if(window.Hls && Hls.isSupported()){
       const h = new Hls({ lowLatencyMode: true, backBufferLength: 30 });
-      h.on(Hls.Events.ERROR, (_, d) => { if(d.fatal){ if(d.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(()=>h.startLoad(), 3000); else if(d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else onFatal && onFatal() } });
+      h.on(Hls.Events.ERROR, (_, d) => { if(d.fatal){ if(d.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(() => h.startLoad(), 3000); else if(d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else onFatal && onFatal() } });
       h.loadSource(url); h.attachMedia(media); media._hls = h; return;
     }
   }
@@ -125,229 +127,258 @@ function attach(media, url, onFatal){
 }
 const fixPls = u => { const m = String(u||'').match(/^(https?:\/\/[^/]+)\/listen\.pls(?:\?sid=(\d+))?/i); return m ? `${m[1]}/stream?sid=${m[2]||1}` : u };
 
-/* ---------------- NOTÍCIAS ---------------- */
-const News = (() => {
-  const site = (C.noticias?.site || '').replace(/\/$/,'');
-  const frame = $('newsFrame'), list = $('newsList'), reader = $('reader');
-  let mode = store.get('newsMode') || C.noticias?.modo || 'site', loadedSite = false, loadedList = false, posts = [];
-  $('nOpen').href = site;
-  function setMode(m){
-    mode = m; store.set('newsMode', m);
-    $('mSite').setAttribute('aria-pressed', m==='site'); $('mLista').setAttribute('aria-pressed', m!=='site');
-    list.classList.toggle('on', m !== 'site'); reader.classList.remove('on');
-    ensure();
-  }
-  function ensure(){
-    if(mode === 'site' && !loadedSite){ frame.src = site; loadedSite = true }
-    if(mode !== 'site' && !loadedList) loadList();
-  }
-  async function loadList(){
-    loadedList = true;
-    list.innerHTML = '<p class="note">Carregando as últimas notícias…</p>';
-    try{
-      const r = await fetch(`${site}/wp-json/wp/v2/posts?per_page=${C.noticias?.quantidade||20}&_embed=wp:featuredmedia`);
-      if(!r.ok) throw new Error(r.status);
-      posts = await r.json();
-      const img = p => p._embedded?.['wp:featuredmedia']?.[0]?.media_details?.sizes?.medium_large?.source_url || p._embedded?.['wp:featuredmedia']?.[0]?.source_url;
-      const txt = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent };
-      const date = s => new Date(s).toLocaleDateString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
-      list.innerHTML = posts.map((p,i) => `<button class="post${i===0?' big':''}" data-i="${i}">${img(p)?`<img loading="lazy" alt="" src="${esc(img(p))}">`:'<span class="ph"></span>'}<span><h3>${esc(txt(p.title.rendered))}</h3><small>${esc(date(p.date))}</small></span></button>`).join('')
-        + `<p class="note"><a href="${esc(site)}" target="_blank" rel="noopener">Ver todas no site</a></p>`;
-    }catch(e){
-      loadedList = false;
-      list.innerHTML = `<p class="note">Não foi possível carregar a lista agora.<br><button class="pill" id="nRetry" style="margin-top:10px">Tentar de novo</button></p>`;
-      $('nRetry').onclick = loadList;
-    }
-  }
-  function clean(html){
-    const d = new DOMParser().parseFromString(html, 'text/html');
-    d.querySelectorAll('script,style,form,noscript,object,embed').forEach(n => n.remove());
-    d.querySelectorAll('*').forEach(n => [...n.attributes].forEach(a => { if(/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name) }));
-    d.querySelectorAll('iframe').forEach(f => { if(!/^https:\/\/(www\.)?(youtube(-nocookie)?\.com|player\.vimeo\.com|archive\.org|www\.instagram\.com|platform\.twitter\.com)\//.test(f.src)) f.remove() });
-    d.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener' });
-    return d.body.innerHTML;
-  }
-  list.addEventListener('click', e => {
-    const b = e.target.closest('.post'); if(!b) return;
-    const p = posts[+b.dataset.i];
-    const im = p._embedded?.['wp:featuredmedia']?.[0]?.source_url;
-    reader.innerHTML = `<div class="back"><button class="pill" id="rBack">← Voltar</button><a class="pill" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir no site</a></div>
-      <h1>${p.title.rendered ? clean(p.title.rendered) : ''}</h1><small style="color:var(--mute)">${esc(new Date(p.date).toLocaleString('pt-BR'))}</small>
-      ${im?`<img class="hero" alt="" src="${esc(im)}">`:''}<div class="body">${clean(p.content.rendered)}</div>`;
-    reader.classList.add('on'); reader.scrollTop = 0;
-    $('rBack').onclick = () => reader.classList.remove('on');
-  });
-  $('mSite').onclick = () => setMode('site');
-  $('mLista').onclick = () => setMode('lista');
-  $('nReload').onclick = () => {
-    if(mode === 'site'){ frame.src = site } else { reader.classList.remove('on'); loadList() }
-  };
-  setMode(mode);
-  return { ensure };
-})();
-
-/* ---------------- TV ---------------- */
-const tvVideo = $('tvVideo');
+/* ---------- TV ---------- */
 const TV = (() => {
-  const cfg = C.tv || {};
-  let ready = false;
-  const over = $('tvOver');
-  function ensure(){
-    if(ready) return; ready = true;
-    if(!cfg.sinal){ over.innerHTML = '<div><b>Sinal da TV ainda não configurado</b></div>'; tvVideo.removeAttribute('controls'); return }
-    const go = () => attach(tvVideo, cfg.sinal, () => { over.hidden = false; over.innerHTML = '<div><b>O sinal está fora do ar no momento.</b><br>Tente novamente em instantes.</div>' });
-    go();
+  const c = D.tv;
+  const v = document.createElement('video');
+  v.playsInline = true; v.controls = true; v.preload = 'none'; v.setAttribute('playsinline','');
+  const wrap = document.createElement('div'); wrap.id = 'tvMini';
+  wrap.style.cssText = 'position:absolute;z-index:31;right:10px;width:min(52vw,280px);aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #000c;border:1px solid #333;background:#000;display:none';
+  wrap.innerHTML = `<button class="ib" id="tvMiniX" aria-label="Fechar TV" style="position:absolute;top:4px;right:4px;z-index:2;width:32px;height:32px;background:#000a">${I.x}</button><button class="ib" id="tvMiniGo" aria-label="Abrir TV" style="position:absolute;top:4px;left:4px;z-index:2;width:32px;height:32px;background:#000a">${I.up}</button>`;
+  document.querySelector('main').appendChild(wrap);
+  let started = false;
+  $('v-tv').innerHTML = `
+    <div style="padding:calc(var(--top) + 66px) var(--pad) 14px"><h1 style="font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:-.02em">TV ao vivo</h1></div>
+    <div class="screen" id="tvScreen" style="max-width:1400px;margin:0 auto">
+      <span class="bd live">AO VIVO</span>
+      <button id="tvCover" aria-label="Assistir à TV ao vivo" style="position:absolute;inset:0;z-index:1;border:0;padding:0;background:#fff center/contain no-repeat;display:grid;place-items:center">
+        <img src="logo-preta.png" alt="" style="position:absolute;left:0;right:0;top:12%;margin:0 auto;height:66%;width:auto">
+        <span style="position:absolute;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;background:#000;color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px #0006">${I.play.replace('<svg','<svg style="width:28px;height:28px;margin-left:3px"')}</span>
+      </button>
+    </div>
+    <div style="padding:16px var(--pad) 0;max-width:1400px;margin:0 auto">
+      <div class="badges"><span class="bd w">Canal de TV</span><span class="meta">${esc(c.generos||'')}</span></div>
+      <h2 style="font-size:22px;font-weight:800;margin-top:6px">${esc(c.nome||'TV')}</h2>
+      ${c.descricao?`<p class="meta" style="margin-top:4px;max-width:760px">${esc(c.descricao)}</p>`:''}
+    </div>
+    <div id="tvNow" style="max-width:1400px;margin:0 auto"></div>
+    <section class="row" id="tvProg" style="max-width:1400px;margin:0 auto"><h2>Programação</h2><div class="days"></div><ul class="sched"></ul></section>
+    <footer><img src="logo-branca.png" alt=""><span>TV O Sertão é Notícia</span></footer>`;
+  const screen = $('tvScreen');
+  function home(){ return current === 'tv' }
+  function place(){
+    const playing = started && !v.paused;
+    if(home() || !started){ if(v.parentNode !== screen) screen.appendChild(v); wrap.style.display = 'none' }
+    else if(playing || v.parentNode === wrap){ if(v.parentNode !== wrap) wrap.appendChild(v); wrap.style.display = 'block'; wrap.style.bottom = `calc(var(--nav) + var(--bot) + ${Mini.on() ? 78 : 10}px)`; if(matchMedia('(min-width:900px)').matches) wrap.style.bottom = Mini.on() ? '96px' : '24px' }
+    if(v.paused === false) v.play().catch(()=>{});
   }
-  tvVideo.addEventListener('play', () => { over.hidden = true; $('liveTag').hidden = false; if(!rdAudio.paused) rdAudio.pause() });
-  tvVideo.addEventListener('pause', () => { $('liveTag').hidden = true });
-  if(cfg.sinalDeTeste){ $('tvWarn').hidden = false; $('tvWarn').textContent = 'Sinal de teste: troque pelo link .m3u8 da TV no arquivo config.js.' }
-  const draw = renderSched(cfg.programacao, $('tvDays'), $('tvSched'));
-  const upd = () => { const t = nowText(cfg.programacao, cfg.nome || 'Ao vivo'); $('tvNow').textContent = t.now; $('tvNext').textContent = [t.sub, t.next].filter(Boolean).join(' · ') };
+  function start(){
+    if(!c.sinal){ toast('Sinal da TV não configurado'); return }
+    $('tvCover').hidden = true; started = true;
+    if(!v.src && !v._hls) attach(v, c.sinal, () => toast('O sinal da TV está fora do ar no momento'));
+    v.play().catch(() => {});
+  }
+  $('tvCover').onclick = start;
+  v.addEventListener('play', () => { if(!rdAudio.paused) rdAudio.pause(); place() });
+  $('tvMiniX').onclick = () => { v.pause(); screen.appendChild(v); wrap.style.display = 'none' };
+  $('tvMiniGo').onclick = () => go('tv');
+  screen.appendChild(v);
+  const upd = () => { $('tvNow').innerHTML = nowCards(c.programacao, c.nome || 'Programação ao vivo') };
+  const draw = schedule($('tvProg'), c.programacao);
   upd(); setInterval(() => { upd(); draw() }, 60000);
-  msgForm($('tvMsg'), cfg.whatsapp, { para: 'Mensagem para a TV', ph: 'Mande sua pergunta, sugestão de pauta ou recado ao vivo' });
-  return { ensure };
+  return { place, start, video: v, pause(){ v.pause() } };
 })();
 
-/* ---------------- RÁDIO ---------------- */
+/* ---------- Rádio ---------- */
 const rdAudio = $('rdAudio');
 const Radio = (() => {
-  const cfg = C.radio || {};
-  const url = fixPls(cfg.sinal);
-  $('rdName').textContent = cfg.nome || 'Rádio';
-  $('rdFreq').textContent = cfg.frequencia || 'Ao vivo';
-  $('miniName').textContent = cfg.nome || 'Rádio';
-  if(!url){ $('rdWarn').hidden = false; $('rdWarn').textContent = 'Link da rádio ainda não configurado no arquivo config.js.' }
-  const setBtn = () => { const on = !rdAudio.paused; $('rdPlay').innerHTML = on ? ICON.pause : ICON.play; $('rdPlay').setAttribute('aria-label', on ? 'Pausar rádio' : 'Tocar rádio'); $('miniBtn').innerHTML = on ? ICON.pause : ICON.play; $('rdEq').classList.toggle('on', on); updateMini() };
+  const c = D.radio; const url = fixPls(c.sinal);
+  $('v-radio').innerHTML = `
+    <div class="ch"><div class="blur" style="background-image:url(logo-branca.png)"></div>
+      <div class="in">
+        <div style="grid-column:1/-1"><h1 style="margin:0">Rádio ao vivo</h1></div>
+        <div class="poster" style="justify-self:center">${'<img src="logo-preta.png" alt="">'}</div>
+        <div style="text-align:center" class="rinfo">
+          <div class="badges" style="justify-content:center"><span class="bd live">AO VIVO</span><span class="bd">Rádio</span>${c.frequencia?`<span class="bd">${esc(c.frequencia)}</span>`:''}</div>
+          <h2 style="font-size:24px;font-weight:800;margin-top:8px">${esc(c.nome||'Rádio')}</h2>
+          <p class="meta" id="rdNow" style="margin-top:2px"></p>
+          <div class="btns" style="justify-content:center;margin-top:16px"><button class="btn" id="rdPlay" style="min-width:190px"></button></div>
+        </div>
+      </div></div>
+    <div id="rdTl"></div>
+    <section class="row" id="rdProg"><h2>Programação</h2><div class="days"></div><ul class="sched"></ul></section>
+    <footer><img src="logo-branca.png" alt=""><span>${esc(c.nome||'')}</span></footer>`;
+  const st = document.createElement('style'); st.textContent = '@media(min-width:900px){.rinfo{text-align:left!important}.rinfo .badges,.rinfo .btns{justify-content:flex-start!important}}'; document.head.appendChild(st);
+  $('miniName').textContent = c.nome || 'Rádio';
+  const setBtn = () => { const on = !rdAudio.paused;
+    $('rdPlay').innerHTML = on ? `${I.pause} Pausar <span class="eq"><i></i><i></i><i></i><i></i></span>` : `${I.play} Ouvir ao vivo`;
+    $('miniBtn').innerHTML = on ? I.pause : I.play; Mini.update(); TV.place() };
   async function toggle(){
-    if(!url) return;
-    if(!rdAudio.paused){ rdAudio.pause(); rdAudio.removeAttribute('src'); if(rdAudio._hls){ rdAudio._hls.destroy(); rdAudio._hls = null } rdAudio.load(); setBtn(); return }
+    if(!url){ toast('Link da rádio não configurado'); return }
+    if(!rdAudio.paused){ rdAudio.pause(); return }
+    rdAudio.removeAttribute('src'); if(rdAudio._hls){ rdAudio._hls.destroy(); rdAudio._hls = null }
     attach(rdAudio, url);
-    try{ $('rdWarn').hidden = true; await rdAudio.play() }
-    catch(e){ $('rdWarn').hidden = false; $('rdWarn').textContent = 'Não foi possível tocar a rádio agora. Verifique a internet e toque no play de novo.' }
-    setBtn();
+    try{ await rdAudio.play() }catch{ toast('Não foi possível tocar a rádio agora') }
   }
-  rdAudio.addEventListener('play', () => { if(!tvVideo.paused) tvVideo.pause(); setBtn() });
+  rdAudio.addEventListener('play', () => { TV.pause(); setBtn() });
   rdAudio.addEventListener('pause', setBtn);
-  rdAudio.addEventListener('error', () => { if(rdAudio.getAttribute('src')){ $('rdWarn').hidden = false; $('rdWarn').textContent = 'A transmissão caiu. Toque no play para reconectar.'; setBtn() } });
-  $('rdPlay').onclick = toggle; $('miniBtn').onclick = toggle; $('miniGo').onclick = () => show('radio');
-  const vol = $('rdVol'); vol.value = store.get('vol') ?? 1; rdAudio.volume = +vol.value;
-  vol.oninput = () => { rdAudio.volume = +vol.value; store.set('vol', vol.value) };
-  const draw = renderSched(cfg.programacao, $('rdDays'), $('rdSched'));
-  const upd = () => { const t = nowText(cfg.programacao, 'Programação musical'); $('rdNow').textContent = [t.now, t.sub].filter(Boolean).join(' · '); $('miniNow').textContent = t.now;
-    if('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.now, artist: cfg.nome || '', album: C.nome || '' }) };
+  rdAudio.addEventListener('error', () => { if(rdAudio.getAttribute('src')){ toast('A transmissão caiu. Toque para reconectar'); setBtn() } });
+  $('rdPlay').onclick = toggle; $('miniBtn').onclick = toggle;
+  $('mini').addEventListener('click', e => { if(!e.target.closest('button')) go('radio') });
+  const upd = () => { const t = timeline(c.programacao); const now = t.now ? t.now.p.titulo : 'Programação musical';
+    $('rdNow').textContent = 'No ar: ' + now; $('miniNow').textContent = now; $('rdTl').innerHTML = nowCards(c.programacao, 'Programação musical');
+    if('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: now, artist: c.nome || '', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }) };
+  const draw = schedule($('rdProg'), c.programacao);
   upd(); setInterval(() => { upd(); draw() }, 60000);
-  setBtn();
-  msgForm($('rdMsg'), cfg.whatsapp, { para: 'Recado para a rádio', ph: 'Mande um alô, participe do programa…', musica: true });
+  return { toggle, setBtn };
 })();
-function updateMini(){ $('mini').classList.toggle('on', !rdAudio.paused && current !== 'radio') }
+const Mini = { on: () => !rdAudio.paused && current !== 'radio', update(){ $('mini').classList.toggle('on', Mini.on()) } };
+Radio.setBtn();
 
-/* ---------------- CONTEÚDOS ---------------- */
-(() => {
-  const cfg = C.conteudos || {};
-  const SNAP = window.CATALOGO_YT || {};
-  const listId = s => { const m = String(s||'').match(/[?&]list=([\w-]+)/) || String(s||'').match(/\/show\/VL([\w-]+)/); return m ? m[1] : String(s||'').trim() };
-  const iaId = s => { const m = String(s||'').match(/archive\.org\/(?:details|embed)\/([^/?#]+)/); return m ? m[1] : String(s||'').trim() };
-  const tidy = t => { const parts = String(t||'').split(/\s+\|\s+/).filter((p,i) => i===0 || !/^(tv\s+)?o sert[aã]o [eé] not[ií]cia$|^osen$|^ao vivo$|^minuto (o sert[aã]o [eé] not[ií]cia|osen)$/i.test(p.trim())); return parts.join(' · ') };
-  const yThumb = (id, q='hqdefault') => `https://i.ytimg.com/vi/${id}/${q}.jpg`;
-  const rows = []; // {titulo, pl, eps:[{id,t}], tipo}
-  const all = [];  // itens achatados para busca e índice
-  const rowsEl = $('cRows'), heroEl = $('cHero');
-
-  async function apiList(pl){
-    const key = cfg.youtubeApiKey; if(!key) return null;
-    try{
-      const eps = []; let page = '';
-      for(let i=0;i<4;i++){
-        const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(pl)}&key=${encodeURIComponent(key)}${page?`&pageToken=${page}`:''}`);
-        if(!r.ok) return null;
-        const j = await r.json();
-        (j.items||[]).forEach(it => { const id = it.snippet?.resourceId?.videoId; const t = it.snippet?.title; if(id && !/^(Private|Deleted) video$/i.test(t)) eps.push([id, t]) });
-        if(!(page = j.nextPageToken)) break;
-      }
-      let t = '';
-      try{ const r = await fetch(`https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${encodeURIComponent(pl)}&key=${encodeURIComponent(key)}`); t = (await r.json()).items?.[0]?.snippet?.title || '' }catch{}
-      return { t, v: eps };
-    }catch{ return null }
-  }
-
-  async function build(){
-    const pls = cfg.playlists || [];
-    const data = await Promise.all(pls.map(async p => { const pl = listId(p.link); return { p, pl, d: (await apiList(pl)) || SNAP[pl] || null } }));
-    data.forEach(({p, pl, d}) => {
-      const eps = (d?.v || []).map(([id,t]) => ({ tipo:'video', id, t: tidy(t), pl }));
-      rows.push({ titulo: p.titulo || tidy(d?.t) || 'Playlist', pl, eps });
-    });
-    const aud = (cfg.audios||[]).map(a => ({ tipo:'audio', id: iaId(a.link || a.id), t: a.titulo || iaId(a.link || a.id) })).filter(a => a.id);
-    if(aud.length) rows.push({ titulo: cfg.audiosTitulo || 'Áudios', eps: aud, tipo:'audio' });
-    rows.forEach((r, ri) => r.eps.forEach((e, ei) => { e.ri = ri; e.ei = ei; e.k = all.length; all.push(e) }));
-    renderHero(); render();
-  }
-
-  const card = e => e.tipo === 'audio'
-    ? `<button class="card au" data-k="${e.k}"><div class="th" style="background-image:url('https://archive.org/services/img/${encodeURIComponent(e.id)}')"><span>ÁUDIO</span></div><b>${esc(e.t)}</b></button>`
-    : `<button class="card" data-k="${e.k}"><div class="th" style="background-image:url('${yThumb(e.id,'mqdefault')}')"></div><b>${esc(e.t)}</b></button>`;
-  const rowHtml = r => r.eps.length
-    ? `<div class="crow"><h3>${esc(r.titulo)} <small>${r.eps.length} ${r.eps.length===1?'episódio':'episódios'}</small></h3><div class="rail">${r.eps.map(card).join('')}</div></div>`
-    : (r.pl ? `<div class="crow"><h3>${esc(r.titulo)}</h3><div class="rail"><button class="card" data-pl="${esc(r.pl)}" data-t="${esc(r.titulo)}"><div class="th"><em>Assistir playlist</em></div><b>${esc(r.titulo)}</b></button></div></div>` : '');
-
-  function renderHero(){
-    const want = listId(cfg.destaque);
-    const r = rows.find(x => x.pl === want && x.eps.length) || rows.find(x => x.eps.length && x.tipo !== 'audio');
-    if(!r){ heroEl.remove(); return }
-    const e = r.eps[0];
-    heroEl.style.backgroundImage = `url('${yThumb(e.id,'maxresdefault')}'),url('${yThumb(e.id)}')`;
-    heroEl.innerHTML = `<div><span class="tag">Em destaque</span><h2>${esc(r.titulo)}</h2><p>${r.eps.length} ${r.eps.length===1?'episódio':'episódios'} · ${esc(e.t)}</p><div class="btns"><button class="btn" id="hPlay">${ICON.play} Assistir</button><button class="btn alt" id="hEps">Episódios</button></div></div>`;
-    $('hPlay').onclick = () => open(e);
-    $('hEps').onclick = () => open(e, true);
-  }
-  function render(q){
-    q = (q||'').toLowerCase().trim();
-    if(q){
-      const seen = new Set();
-      const hits = all.filter(e => (e.t + ' ' + rows[e.ri].titulo).toLowerCase().includes(q) && !seen.has(e.id) && seen.add(e.id));
-      rowsEl.innerHTML = `<div class="crow"><h3>Resultados <small>${hits.length}</small></h3><div class="grid">${hits.map(card).join('') || '<p class="note">Nada encontrado.</p>'}</div></div>`;
-      return;
+/* ---------- Catálogo ---------- */
+const SNAP = window.CATALOGO_YT || {};
+const listId = s => { const m = String(s||'').match(/[?&]list=([\w-]+)/) || String(s||'').match(/\/show\/VL([\w-]+)/); return m ? m[1] : String(s||'').trim() };
+const iaId = s => { const m = String(s||'').match(/archive\.org\/(?:details|embed)\/([^/?#]+)/); return m ? m[1] : String(s||'').trim() };
+const tidy = t => String(t||'').split(/\s+\|\s+/).filter((p,i) => i===0 || !/^(tv\s+)?o sert[aã]o [eé] not[ií]cia$|^osen$|^ao vivo$|^minuto (o sert[aã]o [eé] not[ií]cia|osen)$/i.test(p.trim())).join(' · ');
+const slug = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const yt = (id, q='hqdefault') => `https://i.ytimg.com/vi/${id}/${q}.jpg`;
+function img(id, q, cls=''){ // imagem 16:9 do YouTube com troca automática se a resolução alta não existir
+  return `<img class="${cls}" loading="lazy" alt="" src="${yt(id,q)}" onload="if(this.naturalWidth<=120&&!this.dataset.f){this.dataset.f=1;this.src='${yt(id,'hqdefault')}'}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${yt(id,'hqdefault')}'}">`;
+}
+async function apiList(pl){
+  const key = D.youtubeApiKey; if(!key) return null;
+  try{
+    const eps = []; let page = '';
+    for(let i=0;i<4;i++){
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(pl)}&key=${encodeURIComponent(key)}${page?`&pageToken=${page}`:''}`);
+      if(!r.ok) return null; const j = await r.json();
+      (j.items||[]).forEach(it => { const id = it.snippet?.resourceId?.videoId, t = it.snippet?.title; if(id && !/^(private|deleted) video$/i.test(t)) eps.push([id,t]) });
+      if(!(page = j.nextPageToken)) break;
     }
-    rowsEl.innerHTML = rows.map(rowHtml).join('');
-  }
-  $('cSearch').addEventListener('input', e => render(e.target.value));
-  rowsEl.addEventListener('click', e => {
-    const b = e.target.closest('.card'); if(!b) return;
-    if(b.dataset.pl) return openPl(b.dataset.pl, b.dataset.t);
-    open(all[+b.dataset.k]);
+    return { t:'', v: eps };
+  }catch{ return null }
+}
+const PROGS = [];
+const BYSLUG = {};
+async function buildCatalog(){
+  const data = await Promise.all((D.playlists||[]).map(async p => { const pl = listId(p.link); return { p, pl, d: SNAP[pl] || (await apiList(pl)) } }));
+  data.forEach(({p, pl, d}, i) => {
+    const titulo = p.titulo || tidy(d?.t) || 'Programa';
+    const prog = { i, titulo, categoria: p.categoria || 'Programas', descricao: p.descricao || '', capa: p.capa || '', pl, slug: slug(titulo), tipo: 'video',
+      eps: (d?.v||[]).map(([id,t], n) => ({ id, t: tidy(t), n })) };
+    PROGS.push(prog);
   });
+  const aud = (D.audios||[]).map(a => ({ id: iaId(a.link||a.id), t: a.titulo || '' })).filter(a => a.id);
+  if(aud.length) PROGS.push({ titulo: D.audiosTitulo || 'Áudios', categoria: D.audiosTitulo || 'Áudios', descricao: '', pl: '', slug: slug(D.audiosTitulo||'audios'), tipo: 'audio', eps: aud.map((a,n) => ({ ...a, n, t: a.t || a.id })) });
+  PROGS.forEach(p => { let s = p.slug, k = 2; while(BYSLUG[s]) s = p.slug + '-' + k++; p.slug = s; BYSLUG[s] = p; p.eps.forEach(e => e.prog = p) });
+}
+await buildCatalog();
+const cover = p => p.capa ? `<img loading="lazy" alt="" src="${esc(p.capa)}">` : p.tipo === 'audio' ? `<img loading="lazy" alt="" src="https://archive.org/services/img/${encodeURIComponent(p.eps[0]?.id||'')}">` : p.eps[0] ? img(p.eps[0].id, 'sddefault') : '<img alt="" src="og.jpg">';
+const nEp = p => p.eps.length ? `${p.eps.length} ${p.eps.length===1?'episódio':'episódios'}` : 'Assista à playlist';
+const progCard = p => `<button class="pc" data-p="${esc(p.slug)}"><div class="cv">${cover(p)}<img class="mk" src="logo-branca.png" alt=""><div class="tt"><b>${esc(p.titulo)}</b><small>${esc(nEp(p))}</small></div></div></button>`;
+const epCard = e => `<button class="ec" data-p="${esc(e.prog.slug)}" data-e="${e.n}"><div class="cv">${e.prog.tipo==='audio'?`<img loading="lazy" alt="" src="https://archive.org/services/img/${encodeURIComponent(e.id)}">`:img(e.id,'mqdefault')}</div><small>${esc(e.prog.titulo)}</small><b>${esc(e.t)}</b></button>`;
+const liveCards = () => `
+  <button class="pc lc" data-live="tv"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.tv.nome||'TV')}</b><small>${esc(timeline(D.tv.programacao).now?.p.titulo || 'Assista agora')}</small></div></div></button>
+  <button class="pc lc" data-live="radio"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.radio.nome||'Rádio')}</b><small>${esc(timeline(D.radio.programacao).now?.p.titulo || 'Ouça agora')}</small></div></div></button>`;
 
-  const sheet = $('sheet'), box = $('sheetBox');
-  function frame(src, au, title){ return `<div class="frame${au?' au':''}"><button class="close" id="sClose" aria-label="Fechar">×</button><iframe src="${esc(src)}" title="${esc(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` }
-  function open(e, noAuto){
-    if(!e) return;
-    if(!rdAudio.paused) rdAudio.pause();
-    const r = rows[e.ri], au = e.tipo === 'audio';
-    const src = au ? `https://archive.org/embed/${encodeURIComponent(e.id)}` : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.id)}?${r.pl?`list=${encodeURIComponent(r.pl)}&`:''}autoplay=${noAuto?0:1}&rel=0&playsinline=1`;
-    box.innerHTML = frame(src, au, e.t) +
-      `<div class="pad"><span class="tag">${esc(r.titulo)}</span><h2>${esc(e.t)}</h2>${au?'':`<a class="pill" href="https://www.youtube.com/watch?v=${encodeURIComponent(e.id)}" target="_blank" rel="noopener">Abrir no YouTube</a>`}</div>
-      <h3 class="eph">Episódios <small>${r.eps.length}</small></h3>
-      <ol class="eps">${r.eps.map(x => `<li><button data-k="${x.k}" aria-current="${x===e}">${au?'':`<img loading="lazy" alt="" src="${yThumb(x.id,'mqdefault')}">`}<span><small>${x.ei+1}</small>${esc(x.t)}</span></button></li>`).join('')}</ol>`;
-    sheet.classList.add('on'); box.scrollTop = 0;
-    $('sClose').onclick = close;
-    box.querySelectorAll('.eps button').forEach(b => b.onclick = () => open(all[+b.dataset.k]));
+/* ---------- Conteúdos (home do streaming) ---------- */
+(() => {
+  const el = $('v-conteudos');
+  const want = (D.destaques||[]).map(listId);
+  let hero = want.map(id => PROGS.find(p => p.pl === id)).filter(p => p && p.eps.length);
+  if(!hero.length) hero = PROGS.filter(p => p.eps.length && p.tipo !== 'audio').slice(0,5);
+  const cats = [...new Set(PROGS.map(p => p.categoria))];
+  const latest = PROGS.filter(p => p.tipo !== 'audio' && p.eps.length && !/reportagens|entrevistas/i.test(p.titulo)).map(p => p.eps[0]).slice(0,14);
+  el.innerHTML = `
+    <div class="hero" id="hero"><div class="bg" id="heroBg"></div><div class="in" id="heroIn"></div></div>
+    <div class="dots" id="dots">${hero.map((_,i) => `<button aria-label="Destaque ${i+1}" data-i="${i}"></button>`).join('')}</div>
+    <section class="row"><h2>Ao vivo agora</h2><div class="rail">${liveCards()}</div></section>
+    ${latest.length ? `<section class="row"><h2>Novos episódios</h2><div class="rail">${latest.map(epCard).join('')}</div></section>` : ''}
+    ${cats.map(c => `<section class="row"><h2>${esc(c)}</h2><div class="rail">${PROGS.filter(p => p.categoria === c).map(progCard).join('')}</div></section>`).join('')}
+    <footer><img src="logo-branca.png" alt=""><span>O Sertão é Notícia · Conteúdos</span></footer>`;
+  let hi = 0, timer;
+  function showHero(i){
+    if(!hero.length){ $('hero').remove(); $('dots').remove(); return }
+    hi = (i + hero.length) % hero.length; const p = hero[hi];
+    $('heroBg').innerHTML = p.capa ? `<img alt="" src="${esc(p.capa)}">` : img(p.eps[0].id, 'maxresdefault');
+    $('heroIn').innerHTML = `<div class="badges"><span class="bd w">${esc(p.categoria)}</span><span class="meta">${esc(nEp(p))}</span></div>
+      <h1>${esc(p.titulo)}</h1>${p.descricao?`<p class="d">${esc(p.descricao)}</p>`:''}
+      <div class="btns"><button class="btn" data-play="${esc(p.slug)}">${I.play} Assistir</button><button class="btn g" data-p="${esc(p.slug)}">${I.info} Saiba mais</button></div>`;
+    $('dots').querySelectorAll('button').forEach((b,k) => b.setAttribute('aria-current', k===hi));
+    clearTimeout(timer); timer = setTimeout(() => { if(current === 'conteudos' && !$('play').classList.contains('on')) showHero(hi+1); else timer = setTimeout(() => showHero(hi), 3000) }, 8000);
   }
-  function openPl(pl, t){
-    if(!rdAudio.paused) rdAudio.pause();
-    box.innerHTML = frame(`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(pl)}&rel=0&playsinline=1`, false, t) + `<div class="pad"><h2>${esc(t)}</h2><p class="hint">Use o menu de lista no player para escolher o episódio.</p></div>`;
-    sheet.classList.add('on'); $('sClose').onclick = close;
-  }
-  function close(){ sheet.classList.remove('on'); box.innerHTML = '' }
-  sheet.addEventListener('click', e => { if(e.target === sheet) close() });
-  addEventListener('keydown', e => { if(e.key === 'Escape' && sheet.classList.contains('on')) close() });
-  build();
+  $('dots')?.addEventListener('click', e => { const b = e.target.closest('button'); if(b) showHero(+b.dataset.i) });
+  let sx = null; const hEl = $('hero');
+  hEl?.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+  hEl?.addEventListener('touchend', e => { if(sx === null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 50) showHero(hi + (dx < 0 ? 1 : -1)); sx = null });
+  showHero(0);
 })();
 
-/* ---------------- abertura ---------------- */
-{
-  const sp = $('splash');
-  if(sp){ const hide = () => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600) }; const t0 = performance.now(); addEventListener('load', () => setTimeout(hide, Math.max(0, 1600 - (performance.now() - t0)))); setTimeout(hide, 4000) }
-}
+/* cliques em capas (em qualquer lugar) */
+document.addEventListener('click', e => {
+  const live = e.target.closest('[data-live]'); if(live){ if(live.dataset.live === 'tv'){ go('tv'); setTimeout(TV.start, 50) } else { go('radio'); if(rdAudio.paused) Radio.toggle() } return }
+  const pl = e.target.closest('[data-play]'); if(pl){ const p = BYSLUG[pl.dataset.play]; if(p) Player.open(p, 0); return }
+  const c = e.target.closest('[data-p]'); if(!c) return;
+  const p = BYSLUG[c.dataset.p]; if(!p) return;
+  if(c.dataset.e !== undefined){ Player.open(p, +c.dataset.e); return }
+  closeSearch(); go('p-'+p.slug);
+});
 
-show(location.hash.slice(1) || store.get('tab') || 'noticias');
+/* ---------- Página do programa ---------- */
+const Prog = {
+  open(s){
+    const p = BYSLUG[s]; if(!p) return false;
+    const el = $('v-programa');
+    const more = PROGS.filter(x => x.categoria === p.categoria && x !== p);
+    el.innerHTML = `
+      <button class="ib back" onclick="history.length>1?history.back():location.hash='conteudos'" aria-label="Voltar">${I.back}</button>
+      <div class="ph"><div class="bg">${p.capa?`<img alt="" src="${esc(p.capa)}">`:p.eps[0]&&p.tipo!=='audio'?img(p.eps[0].id,'maxresdefault'):''}</div>
+        <div class="in"><div class="badges"><span class="bd w">${esc(p.categoria)}</span><span class="meta">${esc(nEp(p))}</span></div>
+          <h1>${esc(p.titulo)}</h1>${p.descricao?`<p class="d">${esc(p.descricao)}</p>`:''}
+          <div class="btns"><button class="btn" data-play="${esc(p.slug)}">${I.play} ${p.eps.length>1?'Assistir episódio 1':'Assistir'}</button><button class="btn g" id="pShare">${I.share} Compartilhar</button></div></div></div>
+      <section class="row"><h2>Episódios <small>${esc(nEp(p))}</small></h2>
+        <ol class="eps">${p.eps.map(e => `<li><button data-p="${esc(p.slug)}" data-e="${e.n}"><div class="cv">${p.tipo==='audio'?`<img loading="lazy" alt="" src="https://archive.org/services/img/${encodeURIComponent(e.id)}">`:img(e.id,'mqdefault')}<span>${I.play.replace('<svg','<svg style="width:30px;height:30px"')}</span></div><div><small>Episódio ${e.n+1}</small><b>${esc(e.t)}</b></div></button></li>`).join('') || `<li class="note">Toque em Assistir para ver a playlist completa.</li>`}</ol></section>
+      ${more.length?`<section class="row"><h2>Mais em ${esc(p.categoria)}</h2><div class="rail">${more.map(progCard).join('')}</div></section>`:''}
+      <footer><img src="logo-branca.png" alt=""><span>O Sertão é Notícia</span></footer>`;
+    $('pShare').onclick = () => share(p.titulo, 'p-'+p.slug);
+    el.scrollTop = 0;
+    return true;
+  }
+};
+
+/* ---------- Player de episódios ---------- */
+const Player = (() => {
+  const box = $('play'); let prog = null, idx = 0;
+  function open(p, n){
+    prog = p; idx = n; TV.pause(); if(!rdAudio.paused) rdAudio.pause();
+    const e = p.eps[n];
+    let src;
+    if(p.tipo === 'audio') src = `https://archive.org/embed/${encodeURIComponent(e.id)}`;
+    else if(!e) src = `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(p.pl)}&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&color=white`;
+    else src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(e.id)}?autoplay=1&rel=0&playsinline=1&modestbranding=1&iv_load_policy=3&color=white${p.pl?`&list=${encodeURIComponent(p.pl)}&index=${n+1}`:''}`;
+    $('pTitle').innerHTML = `${esc(e ? e.t : p.titulo)}<small>${esc(p.titulo)}${e && p.eps.length>1 ? ` · Episódio ${n+1} de ${p.eps.length}` : ''}</small>`;
+    $('pStage').innerHTML = `<iframe src="${esc(src)}" title="${esc(e ? e.t : p.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    $('pMore').innerHTML = p.eps.length > 1 ? `<div class="btns" style="padding:0 var(--pad) 14px">${n < p.eps.length-1 ? `<button class="btn" data-p="${esc(p.slug)}" data-e="${n+1}">${I.play} Próximo episódio</button>` : ''}<button class="btn g" id="pShare2">${I.share} Compartilhar</button></div>
+      <h3>Episódios</h3><ol class="eps">${p.eps.map(x => `<li><button data-p="${esc(p.slug)}" data-e="${x.n}" aria-current="${x.n===n}"><div class="cv">${p.tipo==='audio'?'':img(x.id,'mqdefault')}</div><div><small>Episódio ${x.n+1}${x.n===n?' · assistindo':''}</small><b>${esc(x.t)}</b></div></button></li>`).join('')}</ol>` : '';
+    $('pShare2') && ($('pShare2').onclick = () => share(p.titulo, 'p-'+p.slug));
+    box.classList.add('on'); $('pMore').scrollTop = 0;
+    $('pMore').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
+  }
+  function close(){ box.classList.remove('on'); $('pStage').innerHTML = '' }
+  $('pClose').onclick = close;
+  addEventListener('keydown', e => { if(e.key === 'Escape'){ if(box.classList.contains('on')) close(); closeSearch(); $('msg').classList.remove('on') } });
+  return { open, close };
+})();
+
+/* ---------- Busca ---------- */
+function closeSearch(){ $('search').classList.remove('on') }
+$('sBtn').onclick = () => { $('search').classList.add('on'); $('q').focus(); renderQ('') };
+$('qClose').onclick = closeSearch;
+$('search').addEventListener('click', e => { if(e.target === $('search')) closeSearch() });
+function renderQ(q){
+  q = q.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(!q){ $('qRes').innerHTML = `<h3 style="font-size:15px;margin:16px 0 0">Programas</h3><div class="grid">${PROGS.map(progCard).join('')}</div>`; return }
+  const ps = PROGS.filter(p => norm(p.titulo+' '+p.categoria+' '+p.descricao).includes(q));
+  const seen = new Set(); const es = PROGS.flatMap(p => p.eps).filter(e => norm(e.t).includes(q) && !seen.has(e.id) && seen.add(e.id)).slice(0,60);
+  $('qRes').innerHTML = (ps.length ? `<h3 style="font-size:15px;margin:16px 0 0">Programas</h3><div class="grid">${ps.map(progCard).join('')}</div>` : '') +
+    (es.length ? `<h3 style="font-size:15px;margin:18px 0 0">Episódios</h3><div class="grid">${es.map(epCard).join('')}</div>` : '') +
+    (!ps.length && !es.length ? '<p class="note" style="padding-left:0">Nada encontrado.</p>' : '');
 }
+$('q').addEventListener('input', e => renderQ(e.target.value));
+
+/* ---------- início ---------- */
+route();
+const sp = $('splash'); const hide = () => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600) };
+const t0 = window.__t0 || 0; setTimeout(hide, Math.max(300, 1500 - (performance.now() - t0)));
+})();

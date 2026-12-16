@@ -1,8 +1,10 @@
 # O Sertão é Notícia - Web App
 
-App que abre pelo link, com 4 abas: Notícias, TV, Rádio e Conteúdos.
+App de streaming que abre pelo link: Notícias, TV ao vivo, Rádio e Conteúdos.
 
-**Para trocar links, programação, WhatsApp e playlists, edite só o arquivo `config.js`.**
-No GitHub: abra `config.js`, clique no lápis (Edit), altere e clique em "Commit changes". Em 1 ou 2 minutos o app atualiza.
+- **Link do app:** https://equipeosertao-cmd.github.io/sertao-webapp/
+- **Painel:** https://equipeosertao-cmd.github.io/sertao-webapp/admin.html (mesmo e-mail e senha do painel do Sertão Plus)
 
-Para incorporar no Google Sites: Inserir > Incorporar > Por URL, e cole o link do app.
+No painel você muda o site de notícias, o link da TV, o link da rádio, a programação e os programas (playlists do YouTube). Os episódios das playlists se atualizam sozinhos a cada 3 horas.
+
+O arquivo `config.js` guarda os dados padrão, usados se o painel nunca tiver sido publicado.

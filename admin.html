@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel | O Sertão é Notícia</title>
+<link rel="icon" href="icon-192.png" type="image/png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--s1:#111;--s2:#1b1b1b;--line:#2a2a2a;--ink:#fff;--mute:#9e9e9e;--live:#e50914;--ok:#1db954}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p{margin:0}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:10px 16px;background:#000;border-bottom:1px solid var(--line)}
+header img{height:40px}
+header b{flex:1;font-size:16px}
+.wrap{max-width:980px;margin:0 auto;padding:18px 16px 120px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px}
+.tabs button{flex:none;border:1px solid #333;background:none;border-radius:99px;padding:8px 16px;font-weight:600;color:#bbb}
+.tabs button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;margin-bottom:14px}
+.card h2{font-size:18px;font-weight:700}
+.hint{color:var(--mute);font-size:13px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#ccc}
+input,textarea,select{background:#000;border:1px solid #333;border-radius:9px;padding:10px 12px;font-size:15px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:9px;padding:0 16px;min-height:42px;font-weight:700;background:#fff;color:#000}
+.btn.g{background:#262626;color:#fff}
+.btn.r{background:#3a0d10;color:#ff8a8f}
+.btn.s{min-height:34px;padding:0 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:4px}
+td{padding:4px;vertical-align:top}
+td input{padding:8px;font-size:14px}
+@media(max-width:700px){.sch thead{display:none}.sch tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.sch td:nth-child(3),.sch td:nth-child(4){grid-column:span 1}.sch td:nth-child(5){grid-column:1/-1}}
+.prog{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;background:#0a0a0a}
+.prog .top{display:flex;gap:8px;align-items:center}
+.prog .top b{flex:1;font-size:15px}
+.prog img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#222}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;color:#ddd}
+.chk input{width:20px;height:20px;accent-color:#fff}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#000e;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:flex-end;backdrop-filter:blur(10px)}
+#bar span{flex:1;font-size:13px;color:var(--mute)}
+#bar span.ok{color:var(--ok)}#bar span.err{color:#ff6b6b}
+#login{max-width:380px;margin:12vh auto;padding:24px;display:grid;gap:12px;text-align:center}
+#login img{width:180px;margin:0 auto 8px;background:#fff;border-radius:16px;padding:14px}
+#login form{display:grid;gap:10px;text-align:left}
+</style>
+</head>
+<body>
+<div id="login">
+  <img src="logo-preta.png" alt="O Sertão é Notícia">
+  <h1 style="font-size:22px">Painel do app</h1>
+  <p class="hint">Entre com o mesmo e-mail e senha do painel do Sertão Plus.</p>
+  <form id="lf">
+    <label>E-mail<input id="le" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="lp" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Entrar</button>
+    <p class="hint" id="lmsg"></p>
+  </form>
+</div>
+
+<div id="panel" hidden>
+  <header><img src="logo-branca.png" alt=""><b>Painel do app</b><a class="btn g s" href="./" target="_blank" rel="noopener" style="text-decoration:none">Ver app</a><button class="btn g s" id="out">Sair</button></header>
+  <div class="wrap">
+    <div class="tabs" id="tabs">
+      <button data-t="cont" aria-pressed="true">Conteúdos</button>
+      <button data-t="tv" aria-pressed="false">TV</button>
+      <button data-t="radio" aria-pressed="false">Rádio</button>
+      <button data-t="news" aria-pressed="false">Notícias</button>
+      <button data-t="adv" aria-pressed="false">Avançado</button>
+    </div>
+
+    <section data-s="cont">
+      <div class="card">
+        <h2>Programas (playlists do YouTube)</h2>
+        <p class="hint">Cada programa é uma playlist do YouTube (normal ou de "Programas"). Cole o link e pronto: os episódios entram sozinhos. Marque "Destaque" para o programa girar no topo da aba Conteúdos. A ordem aqui é a ordem no app.</p>
+        <div id="progs" style="display:grid;gap:10px"></div>
+        <div><button class="btn" id="addProg">+ Adicionar programa</button></div>
+      </div>
+      <div class="card">
+        <h2>Áudios (Internet Archive)</h2>
+        <p class="hint">Cole o link da página do item no archive.org (ex.: https://archive.org/details/nome-do-item).</p>
+        <label>Nome da fileira de áudios<input id="audTit"></label>
+        <div id="auds" style="display:grid;gap:8px"></div>
+        <div><button class="btn g" id="addAud">+ Adicionar áudio</button></div>
+      </div>
+    </section>
+
+    <section data-s="tv" hidden>
+      <div class="card"><h2>TV</h2>
+        <div class="g2"><label>Nome do canal<input id="tvNome"></label><label>Gêneros<input id="tvGen" placeholder="Notícia, Música, Esporte"></label></div>
+        <label>Link do sinal (.m3u8)<input id="tvSinal" inputmode="url"></label>
+        <label>Descrição<textarea id="tvDesc"></textarea></label>
+      </div>
+      <div class="card"><h2>Programação da TV</h2><p class="hint">Dias: todos, seg-sex, fds, ou dias separados por vírgula (seg,qua,sex). Horário em 24h.</p><div id="tvSch"></div></div>
+    </section>
+
+    <section data-s="radio" hidden>
+      <div class="card"><h2>Rádio</h2>
+        <div class="g2"><label>Nome da rádio<input id="rdNome"></label><label>Frequência (opcional)<input id="rdFreq" placeholder="FM 104,9"></label></div>
+        <label>Link da transmissão<input id="rdSinal" inputmode="url"></label>
+        <p class="hint">Aceita link de stream (Shoutcast/Icecast), .m3u8 ou listen.pls. Precisa começar com https://</p>
+        <label>Descrição<textarea id="rdDesc"></textarea></label>
+      </div>
+      <div class="card"><h2>Programação da rádio</h2><p class="hint">Dias: todos, seg-sex, fds, ou dias separados por vírgula. Horário em 24h.</p><div id="rdSch"></div></div>
+    </section>
+
+    <section data-s="news" hidden>
+      <div class="card"><h2>Notícias</h2><label>Endereço do site<input id="site" inputmode="url"></label><p class="hint">É o site que abre na aba Notícias.</p></div>
+    </section>
+
+    <section data-s="adv" hidden>
+      <div class="card"><h2>Chave da API do YouTube (opcional)</h2>
+        <p class="hint">Sem a chave, os episódios das playlists são atualizados automaticamente a cada 3 horas. Com a chave, programas recém-adicionados mostram os episódios na hora.</p>
+        <label>Chave<input id="ytKey" autocomplete="off"></label>
+      </div>
+      <div class="card"><h2>Voltar ao padrão</h2><p class="hint">Descarta o que foi salvo no painel e volta para os dados do arquivo config.js (só depois de clicar em Publicar).</p><div><button class="btn r" id="reset">Carregar dados padrão</button></div></div>
+    </section>
+  </div>
+  <div id="bar"><span id="st">Carregando…</span><button class="btn" id="save">Publicar alterações</button></div>
+</div>
+
+<datalist id="cats"></datalist>
+<datalist id="dias"><option value="todos"><option value="seg-sex"><option value="fds"><option value="seg"><option value="ter"><option value="qua"><option value="qui"><option value="sex"><option value="sab"><option value="dom"></datalist>
+
+<script src="config.js"></script>
+<script src="catalogo.js"></script>
+<script type="module">
+const V = '13.3.0', B = `https://www.gstatic.com/firebasejs/${V}/`;
+const { initializeApp } = await import(B+'firebase-app.js');
+const A = await import(B+'firebase-auth.js');
+const F = await import(B+'firebase-firestore.js');
+const CFG = window.APP_CONFIG, DOC = CFG.firebaseDoc || 'osen-app';
+const app = initializeApp(CFG.firebase);
+const auth = A.getAuth(app), db = F.getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const listId = s => { const m = String(s||'').match(/[?&]list=([\w-]+)/) || String(s||'').match(/\/show\/VL([\w-]+)/); return m ? m[1] : '' };
+const def = () => ({
+  site: CFG.noticias?.site || '',
+  tv: structuredClone(CFG.tv || {}), radio: structuredClone(CFG.radio || {}),
+  playlists: structuredClone(CFG.conteudos?.playlists || []), destaques: [...(CFG.conteudos?.destaques || [])],
+  audios: structuredClone(CFG.conteudos?.audios || []), audiosTitulo: CFG.conteudos?.audiosTitulo || 'Podcasts e áudios',
+  youtubeApiKey: CFG.conteudos?.youtubeApiKey || ''
+});
+let D = def(), dirty = false;
+const st = (t, c='') => { $('st').textContent = t; $('st').className = c };
+const mark = () => { dirty = true; st('Alterações não publicadas') };
+
+/* login */
+$('lf').addEventListener('submit', async e => {
+  e.preventDefault(); $('lmsg').textContent = 'Entrando…';
+  try{ await A.signInWithEmailAndPassword(auth, $('le').value.trim(), $('lp').value) }
+  catch(err){ $('lmsg').textContent = /invalid|wrong|user-not-found/i.test(err.code||'') ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + (err.code || err.message) }
+});
+$('out').onclick = () => A.signOut(auth);
+A.onAuthStateChanged(auth, async u => {
+  $('login').hidden = !!u; $('panel').hidden = !u;
+  if(!u) return;
+  try{ const s = await F.getDoc(F.doc(db, 'config', DOC)); if(s.exists() && s.data().json){ D = { ...def(), ...JSON.parse(s.data().json) }; st('Dados carregados. Última publicação: ' + (s.data().atualizadoEm?.toDate?.().toLocaleString('pt-BR') || '—')) } else st('Usando os dados padrão. Clique em Publicar para salvar no painel.') }
+  catch(err){ st('Erro ao carregar: ' + (err.code || err.message), 'err') }
+  render();
+});
+
+/* abas */
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return;
+  $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('[data-s]').forEach(s => s.hidden = s.dataset.s !== b.dataset.t) });
+
+/* campos simples */
+const bind = (id, get, set) => { const el = $(id); el.value = get() ?? ''; el.oninput = () => { set(el.value); mark() } };
+function render(){
+  bind('site', () => D.site, v => D.site = v.trim());
+  bind('tvNome', () => D.tv.nome, v => D.tv.nome = v); bind('tvGen', () => D.tv.generos, v => D.tv.generos = v);
+  bind('tvSinal', () => D.tv.sinal, v => D.tv.sinal = v.trim()); bind('tvDesc', () => D.tv.descricao, v => D.tv.descricao = v);
+  bind('rdNome', () => D.radio.nome, v => D.radio.nome = v); bind('rdFreq', () => D.radio.frequencia, v => D.radio.frequencia = v);
+  bind('rdSinal', () => D.radio.sinal, v => D.radio.sinal = v.trim()); bind('rdDesc', () => D.radio.descricao, v => D.radio.descricao = v);
+  bind('audTit', () => D.audiosTitulo, v => D.audiosTitulo = v);
+  bind('ytKey', () => D.youtubeApiKey, v => D.youtubeApiKey = v.trim());
+  sched('tvSch', D.tv); sched('rdSch', D.radio); progs(); auds();
+}
+
+/* programação */
+function sched(id, obj){
+  obj.programacao = obj.programacao || [];
+  const el = $(id);
+  const draw = () => {
+    el.innerHTML = `<table class="sch"><thead><tr><th>Dias</th><th>Início</th><th>Fim</th><th>Programa</th><th>Apresentador</th><th></th></tr></thead><tbody>${obj.programacao.map((p,i) => `<tr data-i="${i}">
+      <td><input data-k="dias" list="dias" value="${esc(p.dias)}"></td><td><input data-k="inicio" type="time" value="${esc(p.inicio)}"></td><td><input data-k="fim" type="time" value="${esc(p.fim)}"></td>
+      <td><input data-k="titulo" value="${esc(p.titulo)}"></td><td><input data-k="apresentador" value="${esc(/TROCAR/.test(p.apresentador||'')?'':p.apresentador)}"></td>
+      <td><button class="btn r s" data-del="${i}" aria-label="Remover">✕</button></td></tr>`).join('')}</tbody></table>
+      <div style="margin-top:10px"><button class="btn g s" data-add>+ Adicionar horário</button></div>`;
+  };
+  el.oninput = e => { const tr = e.target.closest('tr'); if(!tr) return; obj.programacao[+tr.dataset.i][e.target.dataset.k] = e.target.value; mark() };
+  el.onclick = e => {
+    if(e.target.dataset.del !== undefined){ obj.programacao.splice(+e.target.dataset.del, 1); mark(); draw() }
+    if(e.target.hasAttribute('data-add')){ obj.programacao.push({ dias: 'seg-sex', inicio: '', fim: '', titulo: '', apresentador: '' }); mark(); draw(); el.querySelector('tr:last-child input')?.focus() }
+  };
+  draw();
+}
+
+/* programas */
+function progs(){
+  const el = $('progs');
+  const cats = [...new Set(D.playlists.map(p => p.categoria).filter(Boolean).concat(['Programas','Jornalismo','Coberturas especiais','Esportes']))];
+  $('cats').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  const dest = new Set(D.destaques.map(listId));
+  el.innerHTML = D.playlists.map((p,i) => { const id = listId(p.link), snap = (window.CATALOGO_YT||{})[id];
+    const th = p.capa || (snap?.v?.[0] ? `https://i.ytimg.com/vi/${snap.v[0][0]}/mqdefault.jpg` : '');
+    return `<div class="prog" data-i="${i}">
+      <div class="top">${th?`<img src="${esc(th)}" alt="">`:'<img alt="">'}<b>${esc(p.titulo || 'Novo programa')}<br><span class="hint">${snap ? snap.v.length + ' episódios' : id ? 'Episódios entram em até 3 horas' : 'Cole o link da playlist'}</span></b>
+        <button class="btn g s" data-mv="-1" aria-label="Subir">↑</button><button class="btn g s" data-mv="1" aria-label="Descer">↓</button><button class="btn r s" data-del aria-label="Remover">✕</button></div>
+      <div class="g2"><label>Nome do programa<input data-k="titulo" value="${esc(p.titulo)}"></label><label>Fileira (categoria)<input data-k="categoria" list="cats" value="${esc(p.categoria)}"></label></div>
+      <label>Link da playlist do YouTube<input data-k="link" inputmode="url" value="${esc(p.link)}" placeholder="https://www.youtube.com/playlist?list=..."></label>
+      <label>Descrição<textarea data-k="descricao">${esc(p.descricao)}</textarea></label>
+      <div class="g2"><label>Capa 16:9 (opcional, link da imagem)<input data-k="capa" inputmode="url" value="${esc(p.capa)}"></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" data-dest ${dest.has(id)?'checked':''}> Destaque no topo</label></div>
+    </div>` }).join('');
+  el.oninput = e => { const b = e.target.closest('.prog'); if(!b) return; const p = D.playlists[+b.dataset.i];
+    if(e.target.dataset.k){ p[e.target.dataset.k] = e.target.value.trim ? e.target.value : e.target.value; if(e.target.dataset.k === 'titulo') b.querySelector('.top b').firstChild.textContent = e.target.value || 'Novo programa' }
+    if(e.target.hasAttribute('data-dest')){ const id = listId(p.link); D.destaques = D.destaques.filter(x => listId(x) !== id); if(e.target.checked && id) D.destaques.push(p.link) }
+    mark() };
+  el.onclick = e => { const b = e.target.closest('.prog'); if(!b) return; const i = +b.dataset.i;
+    if(e.target.hasAttribute('data-del')){ if(!window.confirm || true){ D.playlists.splice(i,1); mark(); progs() } }
+    if(e.target.dataset.mv){ const j = i + +e.target.dataset.mv; if(j<0||j>=D.playlists.length) return; [D.playlists[i], D.playlists[j]] = [D.playlists[j], D.playlists[i]]; mark(); progs() } };
+}
+$('addProg').onclick = () => { D.playlists.unshift({ titulo: '', categoria: 'Programas', descricao: '', link: '', capa: '' }); mark(); progs(); $('progs').querySelector('input')?.focus() };
+
+/* áudios */
+function auds(){
+  const el = $('auds');
+  el.innerHTML = D.audios.map((a,i) => `<div class="g2" data-i="${i}"><label>Título<input data-k="titulo" value="${esc(a.titulo)}"></label><label>Link do archive.org<input data-k="link" value="${esc(a.link)}"></label><div><button class="btn r s" data-del>Remover</button></div></div>`).join('') || '<p class="hint">Nenhum áudio ainda. A fileira só aparece no app quando tiver pelo menos um.</p>';
+  el.oninput = e => { const r = e.target.closest('[data-i]'); if(!r) return; D.audios[+r.dataset.i][e.target.dataset.k] = e.target.value; mark() };
+  el.onclick = e => { const r = e.target.closest('[data-i]'); if(r && e.target.hasAttribute('data-del')){ D.audios.splice(+r.dataset.i,1); mark(); auds() } };
+}
+$('addAud').onclick = () => { D.audios.push({ titulo: '', link: '' }); mark(); auds() };
+$('reset').onclick = () => { D = def(); render(); mark(); st('Dados padrão carregados. Clique em Publicar para valer no app.') };
+
+/* publicar */
+$('save').onclick = async () => {
+  D.playlists = D.playlists.filter(p => p.link || p.titulo);
+  st('Publicando…');
+  try{
+    await F.setDoc(F.doc(db, 'config', DOC), { json: JSON.stringify(D), atualizadoEm: F.serverTimestamp(), por: auth.currentUser?.email || '' });
+    dirty = false; st('Publicado! Quem abrir o app agora já vê as mudanças.', 'ok'); progs();
+  }catch(err){ st('Não foi possível publicar: ' + (err.code === 'permission-denied' ? 'este e-mail não tem permissão de administrador no Firebase.' : (err.code || err.message)), 'err') }
+};
+addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = '' } });
+</script>
+</body>
+</html>
