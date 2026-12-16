@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:4px}
 td{padding:4px;vertical-align:top}
 td input{padding:8px;font-size:14px}
-@media(max-width:700px){.sch thead{display:none}.sch tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.sch td:nth-child(3),.sch td:nth-child(4){grid-column:span 1}.sch td:nth-child(5){grid-column:1/-1}}
+@media(max-width:700px){.sch thead{display:none}.sch tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}.sch td:nth-child(3),.sch td:nth-child(4){grid-column:span 1}.sch td:nth-child(6){grid-column:1/-1}}
 .prog{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px;background:#0a0a0a}
 .prog .top{display:flex;gap:8px;align-items:center}
 .prog .top b{flex:1;font-size:15px}
@@ -191,9 +191,9 @@ function sched(id, obj){
   obj.programacao = obj.programacao || [];
   const el = $(id);
   const draw = () => {
-    el.innerHTML = `<table class="sch"><thead><tr><th>Dias</th><th>Início</th><th>Fim</th><th>Programa</th><th>Apresentador</th><th></th></tr></thead><tbody>${obj.programacao.map((p,i) => `<tr data-i="${i}">
+    el.innerHTML = `<table class="sch"><thead><tr><th>Dias</th><th>Início</th><th>Fim</th><th>Programa</th><th>Apresentador</th><th>Detalhe</th><th></th></tr></thead><tbody>${obj.programacao.map((p,i) => `<tr data-i="${i}">
       <td><input data-k="dias" list="dias" value="${esc(p.dias)}"></td><td><input data-k="inicio" type="time" value="${esc(p.inicio)}"></td><td><input data-k="fim" type="time" value="${esc(p.fim)}"></td>
-      <td><input data-k="titulo" value="${esc(p.titulo)}"></td><td><input data-k="apresentador" value="${esc(/TROCAR/.test(p.apresentador||'')?'':p.apresentador)}"></td>
+      <td><input data-k="titulo" value="${esc(p.titulo)}"></td><td><input data-k="apresentador" value="${esc(/TROCAR/.test(p.apresentador||'')?'':p.apresentador)}"></td><td><input data-k="info" value="${esc(p.info)}" placeholder="Original, Ao vivo..."></td>
       <td><button class="btn r s" data-del="${i}" aria-label="Remover">✕</button></td></tr>`).join('')}</tbody></table>
       <div style="margin-top:10px"><button class="btn g s" data-add>+ Adicionar horário</button></div>`;
   };

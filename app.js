@@ -106,7 +106,7 @@ function schedule(el, list){
     const t = timeline(list);
     el.querySelector('.days').innerHTML = order.map(d => `<button aria-pressed="${d===sel}" data-d="${d}">${d===today?'Hoje':DAYL[d]}</button>`).join('');
     const items = dayList(list, sel);
-    el.querySelector('.sched').innerHTML = items.length ? items.map(p => `<li class="${t.now && t.now.p===p && sel===today?'cur':''}"><time>${esc(p.inicio)}</time><div><b>${esc(p.titulo)}</b><small>${pres(p)?'com '+esc(pres(p))+' · ':''}até ${esc(p.fim)}</small></div></li>`).join('') : '<li><time>—</time><div><b>Programação contínua</b><small>Sem programas cadastrados neste dia</small></div></li>';
+    el.querySelector('.sched').innerHTML = items.length ? items.map(p => `<li class="${t.now && t.now.p===p && sel===today?'cur':''}"><time>${esc(p.inicio)}</time><div><b>${esc(p.titulo)}</b><small>${pres(p)?'com '+esc(pres(p))+' · ':''}${p.info?esc(p.info)+' · ':''}até ${esc(p.fim)}</small></div></li>`).join('') : '<li><time>—</time><div><b>Programação contínua</b><small>Sem programas cadastrados neste dia</small></div></li>';
   };
   el.querySelector('.days').addEventListener('click', e => { const b = e.target.closest('button'); if(b){ sel = +b.dataset.d; draw() } });
   draw(); return draw;
