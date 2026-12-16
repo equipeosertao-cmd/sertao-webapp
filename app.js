@@ -116,7 +116,9 @@ function schedule(el, list){
 function attach(media, url, onFatal){
   if(media._hls){ media._hls.destroy(); media._hls = null }
   if(/\.m3u8(\?|$)/i.test(url)){
-    if(media.canPlayType('application/vnd.apple.mpegurl')){ media.src = url; return }
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const native = media.canPlayType('application/vnd.apple.mpegurl');
+    if(native && (ios || !(window.Hls && Hls.isSupported()))){ media.src = url; return }
     if(window.Hls && Hls.isSupported()){
       const h = new Hls({ lowLatencyMode: true, backBufferLength: 30 });
       h.on(Hls.Events.ERROR, (_, d) => { if(d.fatal){ if(d.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(() => h.startLoad(), 3000); else if(d.type === Hls.ErrorTypes.MEDIA_ERROR) h.recoverMediaError(); else onFatal && onFatal() } });
