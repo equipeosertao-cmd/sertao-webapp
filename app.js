@@ -176,7 +176,7 @@ const TV = (() => {
   const upd = () => { $('tvNow').innerHTML = nowCards(c.programacao, c.nome || 'Programação ao vivo') };
   const draw = schedule($('tvProg'), c.programacao);
   upd(); setInterval(() => { upd(); draw() }, 60000);
-  return { place, start, video: v, pause(){ v.pause() } };
+  return { place, start, video: v, pause(){ if(!v.paused) v.pause(); if(v.parentNode === wrap){ screen.appendChild(v); wrap.style.display = 'none' } } };
 })();
 
 /* ---------- Rádio ---------- */
