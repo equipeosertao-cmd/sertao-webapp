@@ -133,8 +133,7 @@ const TV = (() => {
   const v = document.createElement('video');
   v.playsInline = true; v.controls = true; v.preload = 'none'; v.setAttribute('playsinline','');
   const wrap = document.createElement('div'); wrap.id = 'tvMini';
-  wrap.style.cssText = 'position:absolute;z-index:31;right:10px;width:min(52vw,280px);aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #000c;border:1px solid #333;background:#000;display:none';
-  wrap.innerHTML = `<button class="ib" id="tvMiniX" aria-label="Fechar TV" style="position:absolute;top:4px;right:4px;z-index:2;width:32px;height:32px;background:#000a">${I.x}</button><button class="ib" id="tvMiniGo" aria-label="Abrir TV" style="position:absolute;top:4px;left:4px;z-index:2;width:32px;height:32px;background:#000a">${I.up}</button>`;
+  wrap.innerHTML = `<button class="ib" id="tvMiniX" aria-label="Fechar TV" style="right:5px">${I.x}</button><span class="bd live">AO VIVO</span>`;
   document.querySelector('main').appendChild(wrap);
   let started = false;
   $('v-tv').innerHTML = `
@@ -158,8 +157,8 @@ const TV = (() => {
   function home(){ return current === 'tv' }
   function place(){
     const playing = started && !v.paused;
-    if(home() || !started){ if(v.parentNode !== screen) screen.appendChild(v); wrap.style.display = 'none' }
-    else if(playing || v.parentNode === wrap){ if(v.parentNode !== wrap) wrap.appendChild(v); wrap.style.display = 'block'; wrap.style.bottom = `calc(var(--nav) + var(--bot) + ${Mini.on() ? 78 : 10}px)`; if(matchMedia('(min-width:900px)').matches) wrap.style.bottom = Mini.on() ? '96px' : '24px' }
+    if(home() || !started){ if(v.parentNode !== screen) screen.appendChild(v); v.controls = true; wrap.style.display = 'none' }
+    else if(playing || v.parentNode === wrap){ if(v.parentNode !== wrap) wrap.appendChild(v); v.controls = false; wrap.style.display = 'block'; wrap.style.bottom = `calc(var(--nav) + var(--bot) + ${Mini.on() ? 78 : 10}px)`; if(matchMedia('(min-width:900px)').matches) wrap.style.bottom = Mini.on() ? '96px' : '24px' }
     if(v.paused === false) v.play().catch(()=>{});
   }
   function start(){
@@ -170,13 +169,13 @@ const TV = (() => {
   }
   $('tvCover').onclick = start;
   v.addEventListener('play', () => { if(!rdAudio.paused) rdAudio.pause(); place() });
-  $('tvMiniX').onclick = () => { v.pause(); screen.appendChild(v); wrap.style.display = 'none' };
-  $('tvMiniGo').onclick = () => go('tv');
+  $('tvMiniX').onclick = e => { e.stopPropagation(); v.pause(); screen.appendChild(v); v.controls = true; wrap.style.display = 'none' };
+  wrap.addEventListener('click', e => { if(!e.target.closest('#tvMiniX')) go('tv') });
   screen.appendChild(v);
   const upd = () => { $('tvNow').innerHTML = nowCards(c.programacao, c.nome || 'Programação ao vivo') };
   const draw = schedule($('tvProg'), c.programacao);
   upd(); setInterval(() => { upd(); draw() }, 60000);
-  return { place, start, video: v, pause(){ if(!v.paused) v.pause(); if(v.parentNode === wrap){ screen.appendChild(v); wrap.style.display = 'none' } } };
+  return { place, start, video: v, pause(){ if(!v.paused) v.pause(); if(v.parentNode === wrap){ screen.appendChild(v); v.controls = true; wrap.style.display = 'none' } } };
 })();
 
 /* ---------- Rádio ---------- */

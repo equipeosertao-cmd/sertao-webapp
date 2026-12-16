@@ -126,8 +126,8 @@ section.row>h2 small{font-size:13px;color:var(--mute);font-weight:500}
 .hero{position:relative;min-height:min(118vw,640px);display:flex;align-items:flex-end;overflow:hidden}
 @media(min-width:900px){.hero{min-height:min(56.25vw,82vh)}}
 .hero .bg{position:absolute;inset:0}
-.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:center 30%;animation:kb 14s ease-out both}
-@keyframes kb{from{transform:scale(1.08)}}
+.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:center 30%;animation:fade .6s ease-out both}
+@keyframes fade{from{opacity:0}}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000 2%,#000c 30%,#0000 62%),linear-gradient(90deg,#000a 0%,#0000 60%)}
 .hero .in{position:relative;z-index:1;padding:0 var(--pad) 18px;max-width:720px;display:grid;gap:10px}
 .hero h1{font-size:clamp(30px,8.5vw,58px);font-weight:800;line-height:1.02;letter-spacing:-.02em}
@@ -208,6 +208,12 @@ section.row>h2 small{font-size:13px;color:var(--mute);font-weight:500}
 /* mini player rádio */
 #mini{position:absolute;left:10px;right:10px;bottom:calc(var(--nav) + var(--bot) + 10px);z-index:30;display:none;align-items:center;gap:12px;padding:8px 8px 8px 8px;border-radius:12px;background:#1a1a1aee;backdrop-filter:blur(14px);border:1px solid #333;box-shadow:0 10px 30px #000a}
 #mini.on{display:flex}
+#tvMini{position:absolute;z-index:31;right:10px;width:min(56vw,300px);height:calc(min(56vw,300px) * 9 / 16);border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #000c;border:1px solid #333;background:#000;display:none;cursor:pointer}
+#tvMini video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#tvMini .ib{position:absolute;top:5px;z-index:2;width:30px;height:30px;background:#000b}
+#tvMini .ib svg{width:16px;height:16px}
+#tvMini .bd{position:absolute;left:6px;bottom:6px;z-index:2;font-size:10px;padding:2px 6px}
+@media(min-width:900px){#tvMini{width:340px;height:191px}}
 @media(min-width:900px){#mini{left:auto;right:24px;bottom:24px;width:360px}}
 #mini img{width:44px;height:44px;border-radius:8px;background:#fff;object-fit:contain;padding:3px}
 #mini .t{flex:1;font-size:13px;line-height:1.25}
