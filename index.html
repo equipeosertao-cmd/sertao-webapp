@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>O Sertão é Notícia</title>
+<meta name="description" content="Notícias, TV ao vivo, rádio e conteúdos do O Sertão é Notícia, num só aplicativo que abre pelo link.">
+<meta name="theme-color" content="#000000">
+<link rel="preload" as="image" href="logo-preta.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--s1:#111;--s2:#1c1c1c;--line:#2b2b2b;--ink:#fff;--mute:#a6a6a6;--sun:#fff;--clay:#e0142a;--ok:#25d366;
+  --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--tab:64px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--sun)}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+h1,h2,h3{line-height:1.1;margin:0}
+
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto;background:var(--bg)}
+@media(min-width:561px){#app{border-inline:1px solid var(--line)}}
+header{display:flex;align-items:center;gap:10px;padding:calc(var(--top) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line);flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;line-height:1.1;flex:1}
+.brand img{height:42px;width:auto;flex:none}
+.brand small{display:block;font-weight:600;font-size:12px;color:var(--mute)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#fff;background:var(--clay);padding:3px 9px;border-radius:99px}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:none;padding-bottom:24px}
+.view.on{display:block}
+#v-noticias{padding:0;display:none;flex-direction:column;overflow:hidden}
+#v-noticias.on{display:flex}
+
+nav.tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--s1);border-top:1px solid var(--line);padding-bottom:var(--bot)}
+nav.tabs button{background:none;border:0;height:var(--tab);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);font-size:12px;font-weight:600;position:relative}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button[aria-selected=true]{color:#fff}
+nav.tabs button[aria-selected=true] svg{stroke-width:2.4}
+nav.tabs button[aria-selected=true]::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--sun)}
+
+/* mini player */
+#mini{flex:none;display:none;align-items:center;gap:12px;padding:8px 12px;background:var(--s2);border-top:1px solid var(--line)}
+#mini.on{display:flex}
+#mini .t{flex:1;font-size:14px;line-height:1.25}
+#mini .t small{display:block;color:var(--mute);font-size:13px}
+#mini button{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#000;display:grid;place-items:center}
+#mini svg{width:20px;height:20px}
+
+/* notícias */
+.newsbar{flex:none;display:flex;gap:8px;padding:8px 12px;background:var(--s1);border-bottom:1px solid var(--line);align-items:center}
+.seg{display:flex;background:var(--bg);border-radius:99px;padding:3px;border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:99px;font-size:14px;font-weight:600;color:var(--mute);min-height:36px}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+.newsbar .sp{flex:1}
+.icobtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--ink);text-decoration:none}
+.icobtn svg{width:20px;height:20px}
+.newsbody{flex:1;position:relative;overflow:hidden;background:#fff}
+.newsbody iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#newsList{position:absolute;inset:0;overflow-y:auto;background:var(--bg);padding:12px 12px 24px;display:none}
+#newsList.on{display:block}
+.post{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);background:none;border-inline:0;border-top:0;width:100%;text-align:left}
+.post img,.post .ph{width:110px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--s2)}
+.post h3{font-size:16px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.post small{color:var(--mute);font-size:13px}
+.post.big{grid-template-columns:1fr}
+.post.big img,.post.big .ph{width:100%;aspect-ratio:16/9}
+.post.big h3{font-size:21px}
+.note{color:var(--mute);font-size:14px;padding:20px 8px;text-align:center}
+.note a{font-weight:700}
+#reader{position:absolute;inset:0;overflow-y:auto;background:var(--bg);display:none;padding:0 16px 32px}
+#reader.on{display:block}
+#reader .back{position:sticky;top:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;z-index:1}
+#reader h1{font-size:26px;font-weight:900;margin:8px 0}
+#reader .hero{width:calc(100% + 32px);margin:8px -16px;aspect-ratio:16/9;object-fit:cover}
+#reader .body{font-size:17px;line-height:1.65}
+#reader .body img,#reader .body iframe,#reader .body video{max-width:100%;height:auto;border-radius:8px}
+#reader .body figure{margin:16px 0}
+.pill{border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+
+/* tv / rádio */
+.player{position:relative;background:#000;aspect-ratio:16/9;width:100%}
+.player video{width:100%;height:100%;display:block;background:#000}
+.player .over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#fff;background:radial-gradient(circle at 50% 40%,#262626,#000 70%);pointer-events:none}
+.player .over[hidden]{display:none}
+.pad{padding:16px}
+.now{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.now h2{font-size:24px;font-weight:900}
+.now p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.tag{font-size:12px;font-weight:800;color:var(--sun);text-transform:uppercase;letter-spacing:.04em}
+.warn{margin:12px 16px 0;padding:10px 12px;border-radius:10px;background:#1c1c1c;border:1px solid #444;color:#fff;font-size:14px}
+section.blk{padding:20px 16px 0}
+section.blk>h3{font-size:19px;font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.days button{flex:none;border:1px solid var(--line);background:var(--s1);border-radius:99px;padding:6px 13px;font-size:14px;font-weight:600;color:var(--mute);min-height:38px}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sched{list-style:none;margin:0;padding:0}
+.sched li{display:grid;grid-template-columns:62px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sched time{font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute)}
+.sched b{display:block;font-weight:800}
+.sched small{color:var(--mute);font-size:14px}
+.sched li.cur{background:linear-gradient(90deg,#262626,transparent);margin:0 -16px;padding-inline:16px;border-left:4px solid var(--clay)}
+.sched li.cur time{color:var(--sun)}
+form.msg{display:grid;gap:10px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px}
+form.msg label{font-size:14px;font-weight:600;color:var(--mute);display:grid;gap:4px}
+form.msg input,form.msg textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;width:100%}
+form.msg textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.wa{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--ok);color:#06240f;border:0;border-radius:12px;min-height:50px;font-weight:800;font-size:16px;text-decoration:none}
+.wa svg{width:22px;height:22px}
+.hint{font-size:13px;color:var(--mute);margin:0}
+
+.radio-hero{position:relative;padding:22px 16px 18px;background:linear-gradient(180deg,#2a2a2a 0%,#101010 55%,var(--bg) 100%);text-align:center;overflow:hidden}
+.radio-hero .art{width:min(62vw,250px);aspect-ratio:1;margin:0 auto 16px;border-radius:24px;overflow:hidden;box-shadow:0 20px 50px #0009}
+.radio-hero .art{background:#fff;display:grid;place-items:center}
+.radio-hero .art img{width:84%;height:auto;display:block}
+.radio-hero h2{font-size:26px;font-weight:900}
+.radio-hero p{margin:4px 0 0;color:#d4d4d4}
+.bigplay{width:76px;height:76px;border-radius:50%;border:0;background:#fff;color:#000;display:grid;place-items:center;margin:18px auto 0;box-shadow:0 8px 30px #ffffff30}
+.bigplay svg{width:34px;height:34px}
+.eq{display:flex;gap:4px;justify-content:center;align-items:flex-end;height:22px;margin-top:14px;visibility:hidden}
+.eq.on{visibility:visible}
+.eq i{width:4px;background:var(--sun);border-radius:2px;animation:eq 1s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}.eq i:nth-child(4){animation-delay:-.2s}.eq i:nth-child(5){animation-delay:-.55s}
+@keyframes eq{0%,100%{height:5px}50%{height:22px}}
+.vol{display:flex;align-items:center;gap:10px;max-width:260px;margin:14px auto 0;color:var(--mute)}
+.vol input{flex:1;accent-color:var(--sun)}
+
+/* conteúdos */
+.chero{position:relative;min-height:min(70vw,340px);display:flex;align-items:flex-end;padding:16px;background:#111 center/cover no-repeat}
+.chero::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000 4%,#000c 42%,#0002 100%)}
+.chero>div{position:relative}
+.chero h2{font-size:30px;font-weight:900;margin:4px 0 6px}
+.chero p{margin:0 0 12px;color:#ddd;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:10px;padding:0 18px;min-height:46px;font-weight:800;background:var(--ink);color:var(--bg)}
+.btn.alt{background:#ffffff26;color:var(--ink)}
+.btn svg{width:20px;height:20px}
+.crow{padding:18px 0 0}
+.crow h3{font-size:18px;font-weight:900;padding:0 16px 8px}
+.rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 16px 4px;scroll-padding:0 16px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.card{flex:none;width:44%;max-width:220px;scroll-snap-align:start;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.card .th{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--s2) center/cover no-repeat}
+.card.au .th{aspect-ratio:1}
+.card .th span{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:800;background:#000a;padding:2px 7px;border-radius:6px;color:#fff}
+.card .th em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:var(--mute);background:#0006}
+.card b{display:block;font-size:14px;font-weight:600;line-height:1.3;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#search{margin:14px 16px 0;display:flex}
+#search input{width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px}
+
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:20;display:none;background:#000c}
+#sheet.on{display:block}
+#sheet .box{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:92%;overflow-y:auto;background:var(--s1);border-radius:18px 18px 0 0;padding-bottom:calc(var(--bot) + 16px)}
+#sheet .frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:18px 18px 0 0;overflow:hidden}
+#sheet .frame.au{aspect-ratio:auto;height:180px}
+#sheet iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#sheet .close{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:22px;line-height:1}
+#sheet h2{font-size:22px;font-weight:900;margin-bottom:6px}
+#sheet .more{display:flex;gap:10px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+.crow h3 small{font-size:13px;font-weight:600;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px}
+.grid .card{width:auto;max-width:none}
+.eph{font-size:17px;font-weight:900;padding:4px 16px 6px}.eph small{color:var(--mute);font-weight:600;font-size:13px}
+.eps{list-style:none;margin:0;padding:0 8px}
+.eps button{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px;color:var(--ink);font-size:14px;line-height:1.3}
+.eps button[aria-current=true]{background:var(--s2)}
+.eps img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--s2)}
+.eps small{display:block;color:var(--mute);font-weight:800;font-size:12px}
+#splash{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-items:center;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+#splash img{width:min(62vw,300px);height:auto;animation:pop .9s cubic-bezier(.2,.9,.3,1.3) both}
+#splash p{position:absolute;bottom:calc(var(--bot) + 32px);left:0;right:0;text-align:center;color:#000;font-weight:800;font-size:14px;letter-spacing:.02em}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.empty{display:grid;place-items:center;height:100%;color:#fff;text-align:center;padding:20px;font-size:15px;background:radial-gradient(circle,#262626,#000)}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><img src="logo-preta.png" alt=""><p>Notícias · TV · Rádio · Conteúdos</p></div>
+<div id="app">
+  <header>
+    <div class="brand"><img src="logo-branca.png" alt="O Sertão é Notícia"><span>O Sertão é Notícia<small>Notícias · TV · Rádio · Conteúdos</small></span></div>
+    <span class="live" id="liveTag" hidden>AO VIVO</span>
+  </header>
+
+  <main>
+    <!-- NOTÍCIAS -->
+    <section class="view" id="v-noticias" aria-label="Notícias">
+      <div class="newsbar">
+        <div class="seg" role="group" aria-label="Modo de leitura">
+          <button id="mSite" aria-pressed="true">Site</button>
+          <button id="mLista" aria-pressed="false">Últimas</button>
+        </div>
+        <span class="sp"></span>
+        <button class="icobtn" id="nReload" aria-label="Recarregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+        <a class="icobtn" id="nOpen" target="_blank" rel="noopener" aria-label="Abrir no navegador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+      </div>
+      <div class="newsbody">
+        <iframe id="newsFrame" title="Site O Sertão é Notícia" loading="eager" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen; encrypted-media; picture-in-picture"></iframe>
+        <div id="newsList" aria-live="polite"></div>
+        <article id="reader"></article>
+      </div>
+    </section>
+
+    <!-- TV -->
+    <section class="view" id="v-tv" aria-label="TV">
+      <div class="player">
+        <video id="tvVideo" playsinline controls preload="none"></video>
+        <div class="over" id="tvOver"><div><b style="font-size:18px">Toque no play para assistir</b></div></div>
+      </div>
+      <div class="warn" id="tvWarn" hidden></div>
+      <div class="pad now">
+        <div><span class="tag" id="tvNowTag">No ar agora</span><h2 id="tvNow">—</h2><p id="tvNext"></p></div>
+      </div>
+      <section class="blk"><h3>Programação</h3><div class="days" id="tvDays"></div><ul class="sched" id="tvSched"></ul></section>
+      <section class="blk"><h3>Fale com a TV</h3><div id="tvMsg"></div></section>
+    </section>
+
+    <!-- RÁDIO -->
+    <section class="view" id="v-radio" aria-label="Rádio">
+      <div class="radio-hero">
+        <div class="art"><img src="logo-preta.png" alt=""></div>
+        <span class="tag" id="rdFreq"></span>
+        <h2 id="rdName"></h2>
+        <p id="rdNow"></p>
+        <button class="bigplay" id="rdPlay" aria-label="Tocar rádio"></button>
+        <div class="eq" id="rdEq"><i></i><i></i><i></i><i></i><i></i></div>
+        <label class="vol"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/></svg><input type="range" id="rdVol" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
+      </div>
+      <div class="warn" id="rdWarn" hidden></div>
+      <section class="blk"><h3>Programação</h3><div class="days" id="rdDays"></div><ul class="sched" id="rdSched"></ul></section>
+      <section class="blk"><h3>Peça sua música, mande seu recado</h3><div id="rdMsg"></div></section>
+    </section>
+
+    <!-- CONTEÚDOS -->
+    <section class="view" id="v-conteudos" aria-label="Conteúdos">
+      <div class="chero" id="cHero"></div>
+      <div id="search"><input type="search" id="cSearch" placeholder="Buscar nos conteúdos" aria-label="Buscar nos conteúdos"></div>
+      <div id="cRows"></div>
+    </section>
+  </main>
+
+  <div id="mini" role="region" aria-label="Rádio tocando">
+    <button id="miniBtn" aria-label="Pausar rádio"></button>
+    <div class="t"><b id="miniName"></b><small id="miniNow"></small></div>
+    <button id="miniGo" aria-label="Abrir rádio" style="background:var(--s1);color:var(--ink)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 15l6-6 6 6"/></svg></button>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Seções">
+    <button role="tab" data-v="noticias" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2h-1M7 8h7M7 12h7M7 16h4"/></svg>Notícias</button>
+    <button role="tab" data-v="tv" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4M8 22h8"/></svg>TV</button>
+    <button role="tab" data-v="radio" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="8" width="20" height="13" rx="2"/><circle cx="8" cy="14.5" r="3"/><path d="M15 12h4M15 16h4M6 8l12-5"/></svg>Rádio</button>
+    <button role="tab" data-v="conteudos" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>Conteúdos</button>
+  </nav>
+</div>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Player"><div class="box" id="sheetBox"></div></div>
+
+<audio id="rdAudio" preload="none"></audio>
+
+<script src="config.js"></script>
+<script src="catalogo.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+<script defer src="app.js"></script>
+</body>
+</html>
