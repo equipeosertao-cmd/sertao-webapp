@@ -129,7 +129,7 @@ td input{padding:8px;font-size:14px}
 <datalist id="cats"></datalist>
 <datalist id="dias"><option value="todos"><option value="seg-sex"><option value="fds"><option value="seg"><option value="ter"><option value="qua"><option value="qui"><option value="sex"><option value="sab"><option value="dom"></datalist>
 
-<script src="config.js"></script>
+<script src="config.js?v=15"></script>
 <script src="catalogo.js"></script>
 <script type="module">
 const V = '13.3.0', B = `https://www.gstatic.com/firebasejs/${V}/`;
@@ -163,7 +163,9 @@ $('out').onclick = () => A.signOut(auth);
 A.onAuthStateChanged(auth, async u => {
   $('login').hidden = !!u; $('panel').hidden = !u;
   if(!u) return;
-  try{ const s = await F.getDoc(F.doc(db, 'config', DOC)); if(s.exists() && s.data().json){ D = { ...def(), ...JSON.parse(s.data().json) }; st('Dados carregados. Última publicação: ' + (s.data().atualizadoEm?.toDate?.().toLocaleString('pt-BR') || '—')) } else st('Usando os dados padrão. Clique em Publicar para salvar no painel.') }
+  try{ const s = await F.getDoc(F.doc(db, 'config', DOC)); if(s.exists() && s.data().json){ D = { ...def(), ...JSON.parse(s.data().json) }; st('Dados carregados. Última publicação: ' + (s.data().atualizadoEm?.toDate?.().toLocaleString('pt-BR') || '—'));
+    let fix = false; for(const k of ['tv','radio']){ const pr = D[k]?.programacao; if(!pr?.length || pr.some(x => /TROCAR/i.test(x.apresentador||''))){ D[k] = { ...D[k], programacao: structuredClone(CFG[k]?.programacao || []) }; fix = true } }
+    if(fix){ dirty = true; st('A programação salva era a antiga. Já coloquei a programação certa: clique em Publicar alterações.', 'err') } } else st('Usando os dados padrão. Clique em Publicar para salvar no painel.') }
   catch(err){ st('Erro ao carregar: ' + (err.code || err.message), 'err') }
   render();
 });

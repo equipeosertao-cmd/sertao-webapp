@@ -33,6 +33,8 @@ async function remote(){
 try{ const cached = JSON.parse(store.get('cfg') || 'null'); if(cached) D = { ...D, ...cached } }catch{}
 const fresh = await remote();
 if(fresh){ D = { ...D, ...fresh }; store.set('cfg', JSON.stringify(fresh)) }
+/* programação antiga de exemplo (com "TROCAR") salva por engano: usa a do config.js */
+for(const k of ['tv','radio']){ const pr = D[k]?.programacao; if(!pr?.length || pr.some(x => /TROCAR/i.test(x.apresentador||''))) D[k] = { ...D[k], programacao: DEF[k]?.programacao || [] } }
 
 /* ---------- navegação ---------- */
 const VIEWS = ['noticias','tv','radio','conteudos','programa'];
