@@ -52,10 +52,19 @@ function route(){
   const tab = v === 'programa' ? 'conteudos' : v;
   navBtns.forEach(b => b.setAttribute('aria-current', b.dataset.go === tab));
   if(v !== 'programa') store.set('tab', v);
-  if(v === 'noticias' && !$('newsFrame').src) $('newsFrame').src = D.site;
+  if(v === 'noticias' && !$('newsFrame').src){ News.loading(); $('newsFrame').src = D.site }
   if(v !== 'programa') $('v-'+v).scrollTop = 0;
   TV.place(); Mini.update(); onScroll();
 }
+/* barra de carregamento das matérias (o site avisa quando começa a abrir outra página) */
+const News = (() => {
+  const bar = $('newsBar'), fr = $('newsFrame'); let t;
+  const loading = () => { clearTimeout(t); bar.className = ''; void bar.offsetWidth; bar.className = 'on' };
+  const done = () => { bar.className = 'on done'; clearTimeout(t); t = setTimeout(() => bar.className = '', 700) };
+  fr.addEventListener('load', done);
+  addEventListener('message', e => { let o = ''; try{ o = new URL(D.site).origin }catch{} if(e.origin === o && e.data && e.data.osen === 'loading') loading() });
+  return { loading };
+})();
 addEventListener('hashchange', route);
 const header = $('top');
 function onScroll(){ const el = $('v-'+current); header.classList.toggle('solid', !!el && el.scrollTop > 40) }
