@@ -126,6 +126,7 @@ window.APP_CONFIG = {
   ------------------------------------------------------------------ */
   conteudos: {
     youtubeApiKey: "",   // opcional: chave "YouTube Data API v3"
+    canal: "@osertaoenoticiaofc",   // canal do YouTube: quando entrar ao vivo, a live aparece na TV ao vivo e em Conteúdos (precisa da chave)
 
     /* Programas que aparecem girando no topo da aba Conteúdos */
     destaques: [

@@ -142,6 +142,7 @@ const TV = (() => {
   let started = false;
   $('v-tv').innerHTML = `
     <div style="padding:calc(var(--top) + 66px) var(--pad) 14px"><h1 style="font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:-.02em">TV ao vivo</h1></div>
+    <div id="ytBanner" style="max-width:1400px;margin:0 auto"></div>
     <div class="screen" id="tvScreen" style="max-width:1400px;margin:0 auto">
       <span class="bd live">AO VIVO</span>
       <button id="tvCover" aria-label="Assistir à TV ao vivo" style="position:absolute;inset:0;z-index:1;border:0;padding:0;background:#fff center/contain no-repeat;display:grid;place-items:center">
@@ -286,6 +287,45 @@ const liveCards = () => `
   <button class="pc lc" data-live="tv"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.tv.nome||'TV')}</b><small>${esc(timeline(D.tv.programacao).now?.p.titulo || 'Assista agora')}</small></div></div></button>
   <button class="pc lc" data-live="radio"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.radio.nome||'Rádio')}</b><small>${esc(timeline(D.radio.programacao).now?.p.titulo || 'Ouça agora')}</small></div></div></button>`;
 
+/* ---------- Live do YouTube: aparece sozinha quando o canal entra ao vivo ---------- */
+const YTLive = (() => {
+  let live = null; const subs = [];
+  const prog = () => live && { titulo: 'Ao vivo no YouTube', categoria: 'Ao vivo', descricao: '', pl: '', slug: 'ao-vivo-youtube', tipo: 'video', eps: [{ id: live.id, t: live.t, n: 0 }] };
+  async function uploads(key){
+    const cached = store.get('upl'); if(cached) return cached;
+    const canal = String(DEF.conteudos?.canal || '').trim(); if(!canal) return null;
+    const q = canal.startsWith('UC') ? `id=${encodeURIComponent(canal)}` : `forHandle=${encodeURIComponent(canal.startsWith('@') ? canal : '@'+canal)}`;
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${q}&key=${encodeURIComponent(key)}`); if(!r.ok) return null;
+    const u = (await r.json()).items?.[0]?.contentDetails?.relatedPlaylists?.uploads; if(u) store.set('upl', u); return u || null;
+  }
+  async function check(){
+    const key = D.youtubeApiKey; if(!key || document.hidden) return;
+    try{
+      const c = JSON.parse(sessionStorage.getItem('sen_ytlive') || 'null');
+      if(c && Date.now() - c.at < 90000){ set(c.live); return }
+    }catch{}
+    try{
+      const u = await uploads(key); if(!u) return;
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`); if(!r.ok) return;
+      const ids = ((await r.json()).items || []).map(i => i.contentDetails?.videoId).filter(Boolean); if(!ids.length) return set(null, true);
+      const r2 = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(',')}&key=${encodeURIComponent(key)}`); if(!r2.ok) return;
+      const v = ((await r2.json()).items || []).find(x => x.snippet?.liveBroadcastContent === 'live');
+      set(v ? { id: v.id, t: v.snippet.title } : null, true);
+    }catch{}
+  }
+  function set(l, save){
+    if(save) try{ sessionStorage.setItem('sen_ytlive', JSON.stringify({ at: Date.now(), live: l })) }catch{}
+    if((l && l.id) === (live && live.id)) return;
+    live = l; subs.forEach(f => f());
+  }
+  const card = () => live ? `<button class="pc yl" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span><div class="tt"><b>${esc(tidy(live.t))}</b><small>Ao vivo no YouTube</small></div></div></button>` : '';
+  const banner = () => live ? `<button class="ytb" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span></div><div><small>Estamos ao vivo no YouTube</small><b>${esc(tidy(live.t))}</b><span class="btn">${I.play} Assistir</span></div></button>` : '';
+  setTimeout(check, 400); setInterval(check, 120000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) check() });
+  return { card, banner, prog, on: f => subs.push(f) };
+})();
+YTLive.on(() => { $('ytBanner').innerHTML = YTLive.banner() });
+
 /* ---------- Conteúdos (home do streaming) ---------- */
 (() => {
   const el = $('v-conteudos');
@@ -297,7 +337,7 @@ const liveCards = () => `
   el.innerHTML = `
     <div class="hero" id="hero"><div class="bg" id="heroBg"></div><div class="in" id="heroIn"></div></div>
     <div class="dots" id="dots">${hero.map((_,i) => `<button aria-label="Destaque ${i+1}" data-i="${i}"></button>`).join('')}</div>
-    <section class="row"><h2>Ao vivo agora</h2><div class="rail">${liveCards()}</div></section>
+    <section class="row"><h2>Ao vivo agora</h2><div class="rail" id="liveRail">${YTLive.card()}${liveCards()}</div></section>
     ${latest.length ? `<section class="row"><h2>Novos episódios</h2><div class="rail">${latest.map(epCard).join('')}</div></section>` : ''}
     ${cats.map(c => `<section class="row"><h2>${esc(c)}</h2><div class="rail">${PROGS.filter(p => p.categoria === c).map(progCard).join('')}</div></section>`).join('')}
     <footer><img src="logo-branca.png" alt=""><span>O Sertão é Notícia · Conteúdos</span></footer>`;
@@ -317,10 +357,12 @@ const liveCards = () => `
   hEl?.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
   hEl?.addEventListener('touchend', e => { if(sx === null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 50) showHero(hi + (dx < 0 ? 1 : -1)); sx = null });
   showHero(0);
+  YTLive.on(() => { $('liveRail').innerHTML = YTLive.card() + liveCards() });
 })();
 
 /* cliques em capas (em qualquer lugar) */
 document.addEventListener('click', e => {
+  if(e.target.closest('[data-ytlive]')){ const p = YTLive.prog(); if(p) Player.open(p, 0); return }
   const live = e.target.closest('[data-live]'); if(live){ if(live.dataset.live === 'tv'){ go('tv'); setTimeout(TV.start, 50) } else { go('radio'); if(rdAudio.paused) Radio.toggle() } return }
   const pl = e.target.closest('[data-play]'); if(pl){ const p = BYSLUG[pl.dataset.play]; if(p) Player.open(p, 0); return }
   const c = e.target.closest('[data-p]'); if(!c) return;
