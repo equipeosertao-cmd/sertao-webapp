@@ -296,10 +296,10 @@ const liveCards = () => `
   <button class="pc lc" data-live="tv"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.tv.nome||'TV')}</b><small>${esc(timeline(D.tv.programacao).now?.p.titulo || 'Assista agora')}</small></div></div></button>
   <button class="pc lc" data-live="radio"><div class="cv"><span class="bd live">AO VIVO</span><img src="logo-preta.png" alt=""><div class="tt"><b>${esc(D.radio.nome||'Rádio')}</b><small>${esc(timeline(D.radio.programacao).now?.p.titulo || 'Ouça agora')}</small></div></div></button>`;
 
-/* ---------- Live do YouTube: aparece sozinha quando o canal entra ao vivo ---------- */
+/* ---------- Lives do YouTube: ao vivo agora e transmissões agendadas aparecem sozinhas ---------- */
 const YTLive = (() => {
-  let live = null; const subs = [];
-  const prog = () => live && { titulo: 'Ao vivo no YouTube', categoria: 'Ao vivo', descricao: '', pl: '', slug: 'ao-vivo-youtube', tipo: 'video', eps: [{ id: live.id, t: live.t, n: 0 }] };
+  let live = null, prox = []; const subs = [];
+  const prog = id => { const v = id ? prox.find(x => x.id === id) : live; return v && { titulo: v.quando ? 'Transmissão agendada' : 'Ao vivo no YouTube', categoria: 'Ao vivo', descricao: '', pl: '', slug: 'ao-vivo-youtube', tipo: 'video', info: { ...v, when: v.quando ? quando(v.quando) : (v.ini ? 'Ao vivo desde ' + new Date(v.ini).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'Ao vivo agora') }, eps: [{ id: v.id, t: v.t, n: 0 }] } };
   async function uploads(key){
     const cached = store.get('upl'); if(cached) return cached;
     const canal = String(DEF.conteudos?.canal || '').trim(); if(!canal) return null;
@@ -310,28 +310,48 @@ const YTLive = (() => {
   async function check(){
     const key = D.youtubeApiKey; if(!key || document.hidden) return;
     try{
-      const c = JSON.parse(sessionStorage.getItem('sen_ytlive') || 'null');
-      if(c && Date.now() - c.at < 90000){ set(c.live); return }
+      const c = JSON.parse(sessionStorage.getItem('sen_ytlive3') || 'null');
+      if(c && Date.now() - c.at < 90000){ set(c.live, c.prox); return }
     }catch{}
     try{
       const u = await uploads(key); if(!u) return;
-      const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=10&playlistId=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`); if(!r.ok) return;
-      const ids = ((await r.json()).items || []).map(i => i.contentDetails?.videoId).filter(Boolean); if(!ids.length) return set(null, true);
-      const r2 = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(',')}&key=${encodeURIComponent(key)}`); if(!r2.ok) return;
-      const v = ((await r2.json()).items || []).find(x => x.snippet?.liveBroadcastContent === 'live');
-      set(v ? { id: v.id, t: v.snippet.title } : null, true);
+      const r = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=25&playlistId=${encodeURIComponent(u)}&key=${encodeURIComponent(key)}`); if(!r.ok) return;
+      const ids = ((await r.json()).items || []).map(i => i.contentDetails?.videoId).filter(Boolean); if(!ids.length) return set(null, [], true);
+      const r2 = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=${ids.join(',')}&key=${encodeURIComponent(key)}`); if(!r2.ok) return;
+      const items = (await r2.json()).items || [];
+      const v = items.find(x => x.snippet?.liveBroadcastContent === 'live');
+      const now = Date.now();
+      const up = items.filter(x => x.snippet?.liveBroadcastContent === 'upcoming' && x.liveStreamingDetails?.scheduledStartTime)
+        .map(x => ({ id: x.id, t: x.snippet.title, d: x.snippet.description || '', quando: x.liveStreamingDetails.scheduledStartTime }))
+        .filter(x => new Date(x.quando).getTime() > now - 6*3600e3)
+        .sort((a, b) => new Date(a.quando) - new Date(b.quando));
+      set(v ? { id: v.id, t: v.snippet.title, d: v.snippet.description || '', ini: v.liveStreamingDetails?.actualStartTime || '' } : null, up, true);
     }catch{}
   }
-  function set(l, save){
-    if(save) try{ sessionStorage.setItem('sen_ytlive', JSON.stringify({ at: Date.now(), live: l })) }catch{}
-    if((l && l.id) === (live && live.id)) return;
-    live = l; subs.forEach(f => f());
+  function set(l, p, save){
+    p = p || [];
+    if(save) try{ sessionStorage.setItem('sen_ytlive3', JSON.stringify({ at: Date.now(), live: l, prox: p })) }catch{}
+    if(JSON.stringify([l, p]) === JSON.stringify([live, prox])) return;
+    live = l; prox = p; subs.forEach(f => f());
   }
-  const card = () => live ? `<button class="pc yl" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span><div class="tt"><b>${esc(tidy(live.t))}</b><small>Ao vivo no YouTube</small></div></div></button>` : '';
-  const banner = () => live ? `<button class="ytb" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span></div><div><small>Estamos ao vivo no YouTube</small><b>${esc(tidy(live.t))}</b><span class="btn">${I.play} Assistir</span></div></button>` : '';
+  const DIAS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  function quando(iso){
+    const d = new Date(iso), h = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const hoje = new Date(); hoje.setHours(0,0,0,0); const dia = new Date(d); dia.setHours(0,0,0,0);
+    const diff = Math.round((dia - hoje) / 864e5);
+    if(d.getTime() < Date.now()) return 'Começa em instantes';
+    if(diff === 0) return 'Hoje às ' + h; if(diff === 1) return 'Amanhã às ' + h;
+    return `${DIAS[d.getDay()]}, ${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${h}`;
+  }
+  const upCard = x => `<button class="pc yl" data-ytlive="${esc(x.id)}"><div class="cv">${img(x.id, 'mqdefault')}<span class="bd soon">EM BREVE</span><div class="tt"><b>${esc(tidy(x.t))}</b><small>${esc(quando(x.quando))}</small></div></div></button>`;
+  const card = () => (live ? `<button class="pc yl" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span><div class="tt"><b>${esc(tidy(live.t))}</b><small>Ao vivo no YouTube</small></div></div></button>` : '');
+  const cards = () => prox.map(upCard).join('');
+  const banner = () => (live ? `<button class="ytb" data-ytlive><div class="cv">${img(live.id, 'mqdefault')}<span class="bd live">AO VIVO</span></div><div><small>Estamos ao vivo no YouTube</small><b>${esc(tidy(live.t))}</b><span class="btn">${I.play} Assistir</span></div></button>` : '')
+    + (prox.length ? `<section class="row"><h2>Próximas transmissões</h2><div class="rail">${cards()}</div></section>` : '');
   setTimeout(check, 400); setInterval(check, 120000);
+  setInterval(() => subs.forEach(f => f()), 60000); // atualiza "Hoje às…" / "Começa em instantes"
   document.addEventListener('visibilitychange', () => { if(!document.hidden) check() });
-  return { card, banner, prog, on: f => subs.push(f) };
+  return { card, cards, banner, prog, on: f => subs.push(f) };
 })();
 YTLive.on(() => { $('ytBanner').innerHTML = YTLive.banner() });
 
@@ -346,7 +366,7 @@ YTLive.on(() => { $('ytBanner').innerHTML = YTLive.banner() });
   el.innerHTML = `
     <div class="hero" id="hero"><div class="bg" id="heroBg"></div><div class="in" id="heroIn"></div></div>
     <div class="dots" id="dots">${hero.map((_,i) => `<button aria-label="Destaque ${i+1}" data-i="${i}"></button>`).join('')}</div>
-    <section class="row"><h2>Ao vivo agora</h2><div class="rail" id="liveRail">${YTLive.card()}${liveCards()}</div></section>
+    <section class="row"><h2>Ao vivo agora</h2><div class="rail" id="liveRail">${YTLive.card()}${liveCards()}${YTLive.cards()}</div></section>
     ${latest.length ? `<section class="row"><h2>Novos episódios</h2><div class="rail">${latest.map(epCard).join('')}</div></section>` : ''}
     ${cats.map(c => `<section class="row"><h2>${esc(c)}</h2><div class="rail">${PROGS.filter(p => p.categoria === c).map(progCard).join('')}</div></section>`).join('')}
     <footer><img src="logo-branca.png" alt=""><span>O Sertão é Notícia · Conteúdos</span></footer>`;
@@ -366,12 +386,12 @@ YTLive.on(() => { $('ytBanner').innerHTML = YTLive.banner() });
   hEl?.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
   hEl?.addEventListener('touchend', e => { if(sx === null) return; const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 50) showHero(hi + (dx < 0 ? 1 : -1)); sx = null });
   showHero(0);
-  YTLive.on(() => { $('liveRail').innerHTML = YTLive.card() + liveCards() });
+  YTLive.on(() => { $('liveRail').innerHTML = YTLive.card() + liveCards() + YTLive.cards() });
 })();
 
 /* cliques em capas (em qualquer lugar) */
 document.addEventListener('click', e => {
-  if(e.target.closest('[data-ytlive]')){ const p = YTLive.prog(); if(p) Player.open(p, 0); return }
+  const yl = e.target.closest('[data-ytlive]'); if(yl){ const p = YTLive.prog(yl.dataset.ytlive); if(p) Player.open(p, 0); return }
   const live = e.target.closest('[data-live]'); if(live){ if(live.dataset.live === 'tv'){ go('tv'); setTimeout(TV.start, 50) } else { go('radio'); if(rdAudio.paused) Radio.toggle() } return }
   const pl = e.target.closest('[data-play]'); if(pl){ const p = BYSLUG[pl.dataset.play]; if(p) Player.open(p, 0); return }
   const c = e.target.closest('[data-p]'); if(!c) return;
@@ -403,6 +423,28 @@ const Prog = {
 };
 
 /* ---------- Player de episódios ---------- */
+/* tela de detalhes da live: descrição + conteúdos parecidos */
+const STOP = new Set('a o e é de da do das dos em no na nos nas um uma para por com que se ao à as os sertão sertao notícia noticia ao vivo live hoje edição edicao osen tv'.split(' '));
+const words = t => String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w));
+function related(title){
+  const W = new Set(words(title)); const all = PROGS.filter(p => p.tipo !== 'audio').flatMap(p => p.eps.map(e => ({ e, sc: words(e.t + ' ' + p.titulo + ' ' + p.categoria).filter(w => W.has(w)).length + (words(p.titulo).some(w => W.has(w)) ? 2 : 0) })));
+  const best = all.filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc || a.e.n - b.e.n).map(x => x.e);
+  const seen = new Set(); const out = [];
+  for(const e of [...best, ...PROGS.filter(p => p.tipo !== 'audio' && p.eps.length).map(p => p.eps[0])]){ if(!seen.has(e.id)){ seen.add(e.id); out.push(e) } if(out.length >= 12) break }
+  return { list: out, match: best.length > 0 };
+}
+const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="text-decoration:underline">$1</a>').replace(/\n/g, '<br>');
+function liveInfo(v){
+  const r = related(v.t);
+  return `<div class="lvi">
+    <div class="badges">${v.quando ? '<span class="bd soon">EM BREVE</span>' : '<span class="bd live">AO VIVO</span>'}<span class="meta">${esc(v.when)}</span></div>
+    <h2>${esc(tidy(v.t))}</h2>
+    ${v.d ? `<p class="desc" id="lvDesc">${linkify(v.d.trim())}</p>${v.d.length > 220 ? '<button class="lk" id="lvMore" onclick="this.previousElementSibling.classList.add(\'open\');this.remove()">Mostrar mais</button>' : ''}` : '<p class="desc">Transmissão do O Sertão é Notícia no YouTube.</p>'}
+    <div class="btns"><button class="btn g" id="pShare2">${I.share} Compartilhar</button><a class="btn g" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener">Abrir no YouTube</a></div>
+  </div>
+  ${r.list.length ? `<section class="row"><h2>${r.match ? 'Parecidos com esta transmissão' : 'Assista também'}</h2><div class="rail">${r.list.map(epCard).join('')}</div></section>` : ''}
+  ${PROGS.length ? `<section class="row"><h2>Programas</h2><div class="rail">${PROGS.filter(p => p.eps.length).slice(0, 12).map(progCard).join('')}</div></section>` : ''}`;
+}
 const Player = (() => {
   const box = $('play'); let prog = null, idx = 0;
   function open(p, n){
@@ -416,7 +458,8 @@ const Player = (() => {
     $('pStage').innerHTML = `<iframe src="${esc(src)}" title="${esc(e ? e.t : p.titulo)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     $('pMore').innerHTML = p.eps.length > 1 ? `<div class="btns" style="padding:0 var(--pad) 14px">${n < p.eps.length-1 ? `<button class="btn" data-p="${esc(p.slug)}" data-e="${n+1}">${I.play} Próximo episódio</button>` : ''}<button class="btn g" id="pShare2">${I.share} Compartilhar</button></div>
       <h3>Episódios</h3><ol class="eps">${p.eps.map(x => `<li><button data-p="${esc(p.slug)}" data-e="${x.n}" aria-current="${x.n===n}"><div class="cv">${p.tipo==='audio'?'':img(x.id,'mqdefault')}</div><div><small>Episódio ${x.n+1}${x.n===n?' · assistindo':''}</small><b>${esc(x.t)}</b></div></button></li>`).join('')}</ol>` : '';
-    $('pShare2') && ($('pShare2').onclick = () => share(p.titulo, 'p-'+p.slug));
+    if(p.info) $('pMore').innerHTML = liveInfo(p.info);
+    $('pShare2') && ($('pShare2').onclick = () => share(p.info ? p.info.t : p.titulo, p.info ? '' : 'p-'+p.slug));
     box.classList.add('on'); $('pMore').scrollTop = 0;
     $('pMore').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
   }
